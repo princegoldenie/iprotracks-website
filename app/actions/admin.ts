@@ -134,3 +134,40 @@ export async function returnLessonForRevisionAction(formData: FormData) {
 
   redirect("/admin/courses/" + courseId + "?notice=" + message("Lesson returned to the instructor for revision. The course was moved to draft if it had already been approved or published."));
 }
+
+async function requireFinanceAdmin() {
+  const context = await requireAcademicStaff();
+  const { data: profile } = await context.supabase.from("profiles").select("role").eq("id", context.user.id).maybeSingle();
+  if (!profile || !["admin", "super_admin"].includes(profile.role)) redirect("/admin");
+  return context;
+}
+
+export async function approvePaymentAction(formData: FormData) {
+  const { supabase } = await requireFinanceAdmin();
+  const paymentId = String(formData.get("paymentId") ?? "");
+  if (!uuidPattern.test(paymentId)) redirect("/admin/payments");
+
+  const { error } = await supabase.rpc("approve_payment_and_enroll", {
+    target_payment_id: paymentId,
+  });
+
+  if (error) redirect("/admin/payments?error=" + message("Payment verification failed. Confirm the reference and current course price."));
+  redirect("/admin/payments?notice=" + message("Payment verified and the learner has been enrolled."));
+}
+
+export async function rejectPaymentAction(formData: FormData) {
+  const { supabase, user } = await requireFinanceAdmin();
+  const paymentId = String(formData.get("paymentId") ?? "");
+  const adminNote = String(formData.get("adminNote") ?? "").trim();
+  if (!uuidPattern.test(paymentId)) redirect("/admin/payments");
+  if (adminNote.length < 4 || adminNote.length > 2000) {
+    redirect("/admin/payments?error=" + message("Provide a clear payment rejection reason."));
+  }
+
+  const { data, error } = await supabase.from("payments")
+    .update({ status: "rejected", admin_note: adminNote, verified_by: user.id, verified_at: new Date().toISOString() })
+    .eq("id", paymentId).eq("status", "pending").select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/payments?error=" + message("This payment could not be rejected."));
+  redirect("/admin/payments?notice=" + message("Payment request rejected and feedback saved."));
+}
