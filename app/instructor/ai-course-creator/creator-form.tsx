@@ -3,8 +3,8 @@
 import {useState} from "react";
 import {generateCourseOutlineAction,saveAiCourseDraftAction} from "@/app/actions/ai-course-creator";
 
-type Props={configured:boolean;initialError?:string};
-export default function AiCourseCreatorForm({configured,initialError}:Props){
+type Props={configured:boolean;providerName:"Gemini"|"Groq";privacyNote:string;initialError?:string};
+export default function AiCourseCreatorForm({configured,providerName,privacyNote,initialError}:Props){
  const [draftJson,setDraftJson]=useState("");
  const [sourceBrief,setSourceBrief]=useState("");
  const [error,setError]=useState(initialError||"");
@@ -20,7 +20,8 @@ export default function AiCourseCreatorForm({configured,initialError}:Props){
   setNotice("Outline generated. Review and edit the JSON draft before saving it to your course workspace.");
  }
  return <div className="ai-course-creator-form-wrap">
-  {!configured&&<div className="auth-alert ai-config-alert" role="status"><strong>AI provider setup is still required.</strong><p>The Gemini server-side API key has not been configured for this deployment. The key must be stored in Vercel environment variables, never in this form or client-side code. Once configured, this generator can be enabled.</p></div>}
+  {!configured&&<div className="auth-alert ai-config-alert" role="status"><strong>{providerName} AI setup is still required.</strong><p>The selected provider API key is not configured for this deployment. Store it in Vercel environment variables (GEMINI_API_KEY or GROQ_API_KEY), never in this form or client-side code.</p></div>}
+  <div className="ai-privacy-notice" role="note"><strong>AI provider data privacy</strong><p>{privacyNote}</p></div>
   {error&&<div className="auth-alert error" role="alert">{error}</div>}
   {notice&&<div className="auth-alert" role="status">{notice}</div>}
   <form className="authoring-form ai-course-prompt-form" onSubmit={handleGenerate}>
