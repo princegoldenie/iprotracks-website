@@ -14,6 +14,208 @@ export type Database = {
   }
   public: {
     Tables: {
+      assessment_answer_keys: {
+        Row: {
+          correct_answer: string | null
+          explanation: string | null
+          question_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct_answer?: string | null
+          explanation?: string | null
+          question_id: string
+          updated_at?: string
+        }
+        Update: {
+          correct_answer?: string | null
+          explanation?: string | null
+          question_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_answer_keys_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "assessment_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_attempts: {
+        Row: {
+          answers: NonNullable<Json>
+          assessment_id: string
+          attempt_number: number
+          feedback: string | null
+          graded_at: string | null
+          graded_by: string | null
+          id: string
+          score: number | null
+          status: string
+          submitted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          assessment_id: string
+          attempt_number: number
+          feedback?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          id?: string
+          score?: number | null
+          status?: string
+          submitted_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          assessment_id?: string
+          attempt_number?: number
+          feedback?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          id?: string
+          score?: number | null
+          status?: string
+          submitted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_attempts_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_questions: {
+        Row: {
+          assessment_id: string
+          created_at: string
+          id: string
+          options: NonNullable<Json>
+          order_number: number
+          points: number
+          prompt: string
+          question_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          created_at?: string
+          id?: string
+          options?: NonNullable<Json>
+          order_number?: number
+          points?: number
+          prompt: string
+          question_type: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string
+          id?: string
+          options?: NonNullable<Json>
+          order_number?: number
+          points?: number
+          prompt?: string
+          question_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_questions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessments: {
+        Row: {
+          assessment_type: string
+          attempts_allowed: number
+          course_id: string
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          lesson_id: string | null
+          passing_score: number
+          published_at: string | null
+          published_by: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_type: string
+          attempts_allowed?: number
+          course_id: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          lesson_id?: string | null
+          passing_score?: number
+          published_at?: string | null
+          published_by?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_type?: string
+          attempts_allowed?: number
+          course_id?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          lesson_id?: string | null
+          passing_score?: number
+          published_at?: string | null
+          published_by?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           category: string | null
@@ -344,6 +546,10 @@ export type Database = {
     Functions: {
       approve_payment_and_enroll: {
         Args: { target_payment_id: string }
+        Returns: string
+      }
+      submit_assessment_attempt: {
+        Args: { attempt_answers: Json; target_assessment_id: string }
         Returns: string
       }
       update_course_progress: {
