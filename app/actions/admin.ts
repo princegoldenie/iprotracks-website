@@ -231,13 +231,4 @@ export async function unpublishAssessmentAction(formData: FormData) {
 }
 
 
-export async function revokeCertificateAction(formData: FormData) {
-  const { supabase } = await requireAcademicStaff();
-  const certificateId = String(formData.get("certificateId") ?? "");
-  const revocationReason = String(formData.get("revocationReason") ?? "").trim();
-  if (!uuidPattern.test(certificateId)) redirect("/admin/certificates");
-  if (revocationReason.length < 5 || revocationReason.length > 2000) redirect("/admin/certificates?error=" + message("Provide a clear revocation reason."));
-  const { data, error } = await supabase.rpc("revoke_course_certificate", { target_certificate_id: certificateId, revocation_note: revocationReason });
-  if (error || !data) redirect("/admin/certificates?error=" + message("Certificate revocation failed. Confirm its current status."));
-  redirect("/admin/certificates?notice=" + message("Certificate revoked. Public verification will show its revoked status."));
-}
+
