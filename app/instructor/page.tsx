@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createCourseAction, logoutAction } from "@/app/actions/courses";
+import { createCourseAction } from "@/app/actions/courses";
+import { logoutAction } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { searchParams: Promise<{ error?: string }> };
