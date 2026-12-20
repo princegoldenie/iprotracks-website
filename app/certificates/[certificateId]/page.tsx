@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
-import CertificatePrintButton from "./print-button";
+import CertificatePrintButton from "../print-button";
 import {logoutAction} from "@/app/actions/auth";
 
 type Props={params:Promise<{certificateId:string}>};
