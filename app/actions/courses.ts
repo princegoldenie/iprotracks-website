@@ -246,3 +246,48 @@ export async function createAssessmentQuestionAction(formData: FormData) {
   }
   redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?notice=" + notice("Question saved to the assessment draft."));
 }
+
+export async function updateCourseAction(formData: FormData) {
+  const { supabase, user, role } = await requireCourseAuthor();
+  const courseId = String(formData.get("courseId") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const category = String(formData.get("category") ?? "").trim();
+  const level = String(formData.get("level") ?? "").trim();
+  const durationRaw = String(formData.get("durationHours") ?? "").trim();
+  const priceRaw = String(formData.get("price") ?? "0").trim();
+  const durationHours = durationRaw ? Number(durationRaw) : null;
+  const price = Number(priceRaw);
+  const objectivesRaw = String(formData.get("learningObjectives") ?? "");
+  const learningObjectives = objectivesRaw.split("\n").map((item)=>item.trim()).filter(Boolean);
+
+  if (!uuidPattern.test(courseId)) redirect("/instructor");
+  if (title.length < 3 || title.length > 120 || description.length > 2000 || category.length > 120 || level.length > 80) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Check the course title, description, category, and level lengths."));
+  }
+  if ((durationHours !== null && (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 2000)) || !Number.isFinite(price) || price < 0 || price > 100000000) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Enter a valid duration and non-negative course price."));
+  }
+  if (learningObjectives.length > 20 || learningObjectives.some((item)=>item.length<3||item.length>300)) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Add up to 20 learning outcomes, each 3–300 characters."));
+  }
+
+  const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if (!course || (role==="instructor" && (course.instructor_id!==user.id || course.status!=="draft"))) {
+    redirect("/instructor");
+  }
+
+  const { data, error } = await supabase.from("courses").update({
+    title,
+    description: description || null,
+    category: category || null,
+    level: level || null,
+    duration_hours: durationHours,
+    price,
+    learning_objectives: learningObjectives,
+    updated_at: new Date().toISOString(),
+  }).eq("id",courseId).select("id").maybeSingle();
+
+  if(error||!data)redirect("/instructor/courses/"+courseId+"?error="+notice("Course details could not be updated."));
+  redirect("/instructor/courses/"+courseId+"?notice="+notice("Course details and learning outcomes updated."));
+}
