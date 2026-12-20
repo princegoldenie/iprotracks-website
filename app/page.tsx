@@ -34,6 +34,7 @@ export default function HomePage() {
         </Link>
         <nav className="site-nav" aria-label="Main navigation">
           <Link href="#pathways">Pathways</Link>
+          <Link href="/courses">Courses</Link>
           <Link href="#approach">Our approach</Link>
           <Link href="/login">Sign in</Link>
         </nav>
