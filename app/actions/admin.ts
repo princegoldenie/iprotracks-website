@@ -171,3 +171,58 @@ export async function rejectPaymentAction(formData: FormData) {
   if (error || !data) redirect("/admin/payments?error=" + message("This payment could not be rejected."));
   redirect("/admin/payments?notice=" + message("Payment request rejected and feedback saved."));
 }
+
+export async function approveAssessmentAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const assessmentId = String(formData.get("assessmentId") ?? "");
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");
+  const { data, error } = await supabase.from("assessments")
+    .update({ status: "approved", review_notes: null, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .eq("id", assessmentId).eq("course_id", courseId).eq("status", "submitted")
+    .select("id").maybeSingle();
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("Only a submitted assessment can be approved."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Assessment approved. It can be published after the course is live."));
+}
+
+export async function returnAssessmentForRevisionAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const assessmentId = String(formData.get("assessmentId") ?? "");
+  const reviewNotes = String(formData.get("reviewNotes") ?? "").trim();
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");
+  if (reviewNotes.length < 5 || reviewNotes.length > 2000) redirect("/admin/courses/" + courseId + "?error=" + message("Provide clear assessment revision feedback."));
+  const { data, error } = await supabase.from("assessments")
+    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .eq("id", assessmentId).eq("course_id", courseId).in("status", ["submitted","approved","published"])
+    .select("id").maybeSingle();
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("Assessment could not be returned for revision."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Assessment returned to draft for revision."));
+}
+
+export async function publishAssessmentAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const assessmentId = String(formData.get("assessmentId") ?? "");
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");
+  const { data: course } = await supabase.from("courses").select("id,status").eq("id",courseId).maybeSingle();
+  if (!course || course.status !== "published") redirect("/admin/courses/" + courseId + "?error=" + message("Publish the course before making its assessment available to learners."));
+  const { data: questions } = await supabase.from("assessment_questions").select("id,question_type").eq("assessment_id",assessmentId);
+  if (!questions?.length) redirect("/admin/courses/" + courseId + "?error=" + message("An assessment needs at least one question before publication."));
+  const mcqIds=questions.filter((question)=>question.question_type==="multiple_choice").map((question)=>question.id);
+  if(mcqIds.length){const {data:keys}=await supabase.from("assessment_answer_keys").select("question_id,correct_answer").in("question_id",mcqIds);const keyed=new Set((keys||[]).filter((key)=>key.correct_answer!==null).map((key)=>key.question_id));if(mcqIds.some((id)=>!keyed.has(id)))redirect("/admin/courses/"+courseId+"?error="+message("An assessment is missing a multiple-choice answer key."));}
+  const {data,error}=await supabase.from("assessments").update({status:"published",published_by:user.id,published_at:new Date().toISOString()}).eq("id",assessmentId).eq("course_id",courseId).eq("status","approved").select("id").maybeSingle();
+  if(error||!data)redirect("/admin/courses/"+courseId+"?error="+message("Only an approved assessment can be published."));
+  redirect("/admin/courses/"+courseId+"?notice="+message("Assessment published and made available to enrolled learners."));
+}
+
+export async function unpublishAssessmentAction(formData: FormData) {
+  const { supabase } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const assessmentId = String(formData.get("assessmentId") ?? "");
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");
+  const {data,error}=await supabase.from("assessments").update({status:"approved"}).eq("id",assessmentId).eq("course_id",courseId).eq("status","published").select("id").maybeSingle();
+  if(error||!data)redirect("/admin/courses/"+courseId+"?error="+message("Assessment could not be unpublished."));
+  redirect("/admin/courses/"+courseId+"?notice="+message("Assessment unpublished. It remains approved for future publication."));
+}
+
