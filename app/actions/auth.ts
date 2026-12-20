@@ -59,3 +59,18 @@ export async function logoutAction() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+function passwordResetRedirectUrl(){
+ const configured=process.env.NEXT_PUBLIC_SITE_URL||process.env.VERCEL_PROJECT_PRODUCTION_URL||process.env.VERCEL_URL;
+ const base=configured?(configured.startsWith("http")?configured:"https://"+configured):"http://localhost:3000";
+ return base.replace(/\\/+$/,"")+"/reset-password";
+}
+
+export async function requestPasswordResetAction(formData:FormData){
+ const email=String(formData.get("email")??"").trim().toLowerCase();
+ if(!email.includes("@")||email.length>320)redirect("/forgot-password?error="+message("Enter a valid email address."));
+ const supabase=await createClient();
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:passwordResetRedirectUrl()});
+ if(error)redirect("/forgot-password?error="+message("We could not send the reset link. Check the email and try again."));
+ redirect("/forgot-password?notice="+message("If an account exists for this email, a password-reset link has been sent."));
+}
