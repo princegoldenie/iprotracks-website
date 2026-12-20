@@ -3,35 +3,43 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logoutAction } from "@/app/actions/auth";
 
-const items = [
-  ["01", "My learning", "Your enrolled tracks, lessons, and progress will appear here as the learner engine is connected.", "IN DEVELOPMENT"],
-  ["02", "Assessments", "Quizzes, practical assignments, and feedback are being integrated.", "IN DEVELOPMENT"],
-  ["03", "Certificates", "Completion records and certification workflows follow assessment QA.", "PLANNED"],
-];
+const staffRoles = ["instructor", "academic_admin", "admin", "super_admin"];
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
-  if (claimsError || !claims?.claims?.sub) redirect("/login");
-
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) redirect("/login");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
 
   const name = user.user_metadata?.full_name || user.email || "Learner";
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const canAdmin = Boolean(profile && ["academic_admin", "admin", "super_admin"].includes(profile.role));
+  const canInstructor = Boolean(profile && staffRoles.includes(profile.role));
+
+  const { data: enrollments } = await supabase.from("enrollments")
+    .select("id,status,progress,updated_at,courses(id,title,description,category,level,duration_hours,status)")
+    .eq("user_id", user.id).order("updated_at", { ascending: false });
+  const learning = (enrollments || []).filter((entry) => entry.status === "active" || entry.status === "completed");
+  const pending = (enrollments || []).filter((entry) => entry.status === "pending");
+  const { data: payments } = await supabase.from("payments")
+    .select("id,status,amount,currency,created_at,courses(title)")
+    .eq("user_id", user.id).eq("status", "pending").order("created_at", { ascending: false });
 
   return (
-    <main className="workspace">
+    <main className="workspace learner-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>iProTracks workspace</small></span></Link>
-        <div className="workspace-header-actions">{profile?.role === "instructor" && <Link className="header-cta" href="/instructor">Instructor studio ↗</Link>}{canAdmin && <><Link className="header-cta" href="/instructor">Course authoring ↗</Link><Link className="header-cta" href="/admin">Academic admin ↗</Link></>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
+        <div className="workspace-header-actions">{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio ↗</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin ↗</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
       </header>
       <section className="workspace-content">
         <div className="eyebrow eyebrow-dark">LEARNER WORKSPACE</div>
         <h1>Welcome, {name}.</h1>
-        <p className="workspace-intro">Your personal learning space is being prepared. Course enrollment, learning progress, and learner tools will be connected in the next build stages.</p>
-        <div className="workspace-grid">{items.map(([id,title,text,status])=><article className="workspace-card" key={id}><span className="card-number">{id} / IPROTRACKS</span><h2>{title}</h2><p>{text}</p><span className="workspace-status">{status}</span></article>)}</div>
+        <p className="workspace-intro">Your learning journey, enrolled courses, and progress — all in one place.</p>
+        <div className="learner-summary-grid"><article><span>ACTIVE LEARNING</span><strong>{learning.filter((entry)=>entry.status==="active").length}</strong></article><article><span>COMPLETED TRACKS</span><strong>{learning.filter((entry)=>entry.status==="completed").length}</strong></article><article><span>PAYMENTS PENDING</span><strong>{payments?.length||0}</strong></article></div>
+        <section className="learner-section"><div className="learner-section-heading"><div><div className="panel-eyebrow">MY LEARNING</div><h2>Continue your tracks</h2></div><Link href="/courses">Explore catalog ↗</Link></div>
+          {learning.length?<div className="learner-course-grid">{learning.map((entry)=>{const course=entry.courses as unknown as {id:string;title:string;description:string|null;category:string|null;level:string|null;status:string}|null;return course?<article className="learner-course-card" key={entry.id}><div className="learner-course-top"><span>{course.category||"IPPN PRACTICAL TRACK"}</span><span className={"status-pill status-"+entry.status}>{entry.status}</span></div><h3>{course.title}</h3><p>{course.description||"A practical learning pathway from IPPN Global Academy."}</p><div className="progress-label"><span>COURSE PROGRESS</span><strong>{entry.progress}%</strong></div><div className="progress-track"><span style={{width:Math.max(0,Math.min(100,entry.progress))+"%"}}/></div><Link className="button-primary learner-course-cta" href={"/learning/"+course.id}>{entry.status==="completed"?"Review course":"Continue learning"} <span>↗</span></Link></article>:null})}</div>:<div className="catalog-empty learner-empty"><div className="empty-mark">IP</div><h2>Your learning space is ready.</h2><p>Enroll in a published course to start tracking lessons and practical progress here.</p><Link className="button-primary" href="/courses">Explore published courses <span>↗</span></Link></div>}
+        </section>
+        {payments?.length>0&&<section className="learner-section"><div className="learner-section-heading"><div><div className="panel-eyebrow">ENROLLMENT PAYMENTS</div><h2>Awaiting verification</h2></div></div><div className="pending-payment-list">{payments.map((payment)=>{const course=payment.courses as unknown as {title:string}|null;return <article key={payment.id}><div><strong>{course?.title||"Course payment"}</strong><small>Bank transfer reference submitted. Academic enrollment unlocks after payment verification.</small></div><span className="status-pill status-submitted">{payment.currency} {Number(payment.amount).toLocaleString("en-NG")} · PENDING</span></article>})}</div></section>}
+        {pending.length>0&&<section className="learner-section"><div className="panel-eyebrow">ENROLLMENT STATUS</div><h2>Awaiting enrollment</h2><p className="workspace-intro">Some course requests are still being processed.</p></section>}
       </section>
     </main>
   );
