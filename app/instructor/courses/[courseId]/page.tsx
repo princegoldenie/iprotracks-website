@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createLessonAction, submitCourseAction } from "@/app/actions/courses";
+import { logoutAction } from "@/app/actions/auth";
+import { createClient } from "@/lib/supabase/server";
+
+type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ error?: string; notice?: string }> };
+const staffRoles = ["academic_admin", "admin", "super_admin"];
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export default async function InstructorCoursePage({ params, searchParams }: Props) {
+  const { courseId } = await params;
+  const messages = await searchParams;
+  if (!uuidPattern.test(courseId)) redirect("/instructor");
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (!profile || !["instructor", ...staffRoles].includes(profile.role)) redirect("/dashboard");
+
+  const { data: course } = await supabase.from("courses").select("id,title,description,status,category,level,duration_hours,price,currency,instructor_id").eq("id", courseId).maybeSingle();
+  if (!course) redirect("/instructor");
+  const isStaff = staffRoles.includes(profile.role);
+  if (!isStaff && course.instructor_id !== user.id) redirect("/instructor");
+
+  const { data: lessons } = await supabase.from("lessons").select("id,title,description,order_number,status,lesson_type").eq("course_id", courseId).order("order_number", { ascending: true });
+  const nextOrder = Math.max(0, ...(lessons||[]).map((lesson) => lesson.order_number || 0)) + 1;
+  const canAddLessons = isStaff || ["draft", "submitted"].includes(course.status);
+
+  return (
+    <main className="workspace instructor-workspace">
+      <header className="workspace-header">
+        <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>Instructor studio</small></span></Link>
+        <div className="workspace-header-actions"><Link className="header-cta" href="/instructor">All courses</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
+      </header>
+      <section className="instructor-content">
+        <Link className="back-link" href="/instructor">← Back to instructor studio</Link>
+        <div className="instructor-hero course-author-hero"><div><div className="eyebrow eyebrow-dark">COURSE AUTHORING · LESSON MANAGEMENT</div><h1>{course.title}</h1><p>{course.description||"Course description has not been added yet."}</p></div><span className={"status-pill status-"+course.status}>{course.status.replace("_"," ")}</span></div>
+        {messages.error && <div className="auth-alert error" role="alert">{messages.error}</div>}
+        {messages.notice && <div className="auth-alert" role="status">{messages.notice}</div>}
+        <section className="authoring-panel lesson-list-panel"><div className="panel-eyebrow">COURSE STRUCTURE</div><h2>Lessons <span className="lesson-count">{lessons?.length||0}</span></h2><p className="panel-description">Lesson content remains draft until the course is reviewed and published.</p>
+          {lessons?.length?<ol className="authoring-lesson-list">{lessons.map((lesson)=><li key={lesson.id}><span className="lesson-order">{String(lesson.order_number||1).padStart(2,"0")}</span><div className="lesson-item-main"><strong>{lesson.title}</strong>{lesson.description&&<small>{lesson.description}</small>}</div><span className={"status-pill status-"+lesson.status}>{lesson.status}</span></li>)}</ol>:<div className="catalog-empty catalog-empty-small"><p>No lessons yet. Add the first lesson to shape this course.</p></div>}
+        </section>
+        {canAddLessons&&<section className="authoring-panel add-lesson-panel"><div className="panel-eyebrow">ADD LEARNING CONTENT</div><h2>Create a lesson draft</h2><form className="authoring-form" action={createLessonAction}><input type="hidden" name="courseId" value={courseId}/><div className="form-two-columns"><label>Lesson title<input name="title" minLength={2} maxLength={160} placeholder="e.g. Introduction and learning goals" required/></label><label>Order number<input name="orderNumber" type="number" min={1} max={1000} defaultValue={nextOrder} required/></label></div><label>Short description<textarea name="description" rows={2} maxLength={1000} placeholder="What will this lesson cover?"/></label><label>Lesson type<select name="lessonType" defaultValue="text"><option value="text">Text / reading lesson</option><option value="video">Video lesson</option></select></label><label>Lesson content<textarea name="content" rows={7} maxLength={50000} placeholder="Write lesson text here. HTML is not interpreted; content will be rendered safely as text." /></label><label>Video URL (required for video type)<input name="videoUrl" type="url" placeholder="https://..." /></label><button className="button-primary" type="submit">Save lesson draft <span>↗</span></button></form></section>}
+        {course.status==="draft"&&<section className="submit-review-panel"><div><strong>Ready for academic review?</strong><p>When your course structure is prepared, submit it for approval. Publishing is performed by authorized academic staff.</p></div><form action={submitCourseAction}><input type="hidden" name="courseId" value={courseId}/><button className="button-primary" type="submit">Submit for review <span>↗</span></button></form></section>}
+        {course.status==="submitted"&&<div className="auth-alert">This course has been submitted and is awaiting academic review.</div>}
+        {course.status==="published"&&<div className="auth-alert">This course is published. New lesson drafts will remain hidden until academic staff review and publish them.</div>}
+      </section>
+    </main>
+  );
+}
