@@ -1,0 +1,111 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+const staffRoles = ["academic_admin", "admin", "super_admin"];
+const message = (value: string) => encodeURIComponent(value.slice(0, 180));
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function requireAcademicStaff() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) redirect("/login");
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (!profile || !staffRoles.includes(profile.role)) redirect("/dashboard");
+
+  return { supabase, user };
+}
+
+export async function approveCourseAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  if (!uuidPattern.test(courseId)) redirect("/admin");
+
+  const { data, error } = await supabase.from("courses")
+    .update({ status: "approved", review_notes: null, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .eq("id", courseId).eq("status", "submitted").select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("Only a submitted course can be approved."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Course approved. Review all lessons before publishing."));
+}
+
+export async function returnCourseForRevisionAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const reviewNotes = String(formData.get("reviewNotes") ?? "").trim();
+  if (!uuidPattern.test(courseId)) redirect("/admin");
+  if (reviewNotes.length < 5 || reviewNotes.length > 2000) redirect("/admin/courses/" + courseId + "?error=" + message("Please provide a clear revision note (5–2,000 characters)."));
+
+  const { data, error } = await supabase.from("courses")
+    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .eq("id", courseId).eq("status", "submitted").select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This course could not be returned for revision."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Course returned to the instructor for revision."));
+}
+
+export async function publishCourseAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  if (!uuidPattern.test(courseId)) redirect("/admin");
+
+  const { data: lessons, error: lessonError } = await supabase.from("lessons")
+    .select("id,status").eq("course_id", courseId);
+  if (lessonError || !lessons?.length || lessons.some((lesson) => !["approved", "published"].includes(lesson.status))) {
+    redirect("/admin/courses/" + courseId + "?error=" + message("Publish is blocked until at least one lesson exists and every lesson is approved."));
+  }
+
+  const { data, error } = await supabase.from("courses")
+    .update({ status: "published", published_by: user.id, published_at: new Date().toISOString() })
+    .eq("id", courseId).eq("status", "approved").select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("Only an approved course can be published."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Course published to the public catalog."));
+}
+
+export async function unpublishCourseAction(formData: FormData) {
+  const { supabase } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  if (!uuidPattern.test(courseId)) redirect("/admin");
+
+  const { data, error } = await supabase.from("courses")
+    .update({ status: "approved" })
+    .eq("id", courseId).eq("status", "published").select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This course could not be unpublished."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Course unpublished and moved back to approved status."));
+}
+
+export async function approveLessonAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const lessonId = String(formData.get("lessonId") ?? "");
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(lessonId)) redirect("/admin");
+
+  const { data, error } = await supabase.from("lessons")
+    .update({ status: "approved", review_notes: null, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .eq("id", lessonId).eq("course_id", courseId).in("status", ["draft", "submitted"])
+    .select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This lesson could not be approved."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Lesson approved. It can be made visible when the course is published."));
+}
+
+export async function returnLessonForRevisionAction(formData: FormData) {
+  const { supabase, user } = await requireAcademicStaff();
+  const courseId = String(formData.get("courseId") ?? "");
+  const lessonId = String(formData.get("lessonId") ?? "");
+  const reviewNotes = String(formData.get("reviewNotes") ?? "").trim();
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(lessonId)) redirect("/admin");
+  if (reviewNotes.length < 5 || reviewNotes.length > 2000) redirect("/admin/courses/" + courseId + "?error=" + message("Please provide a clear lesson revision note."));
+
+  const { data, error } = await supabase.from("lessons")
+    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .eq("id", lessonId).eq("course_id", courseId).in("status", ["submitted", "approved", "published"])
+    .select("id").maybeSingle();
+
+  if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This lesson could not be returned for revision."));
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Lesson returned to the instructor for revision."));
+}
