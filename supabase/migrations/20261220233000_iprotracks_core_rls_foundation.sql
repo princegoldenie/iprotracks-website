@@ -183,9 +183,14 @@ for update to authenticated
 using (id = (select auth.uid()))
 with check (id = (select auth.uid()) and role = private.current_profile_role());
 
+drop policy if exists courses_select_published_anon on public.courses;
+create policy courses_select_published_anon on public.courses
+for select to anon
+using (status = 'published');
+
 drop policy if exists courses_select_published_or_owner_staff on public.courses;
 create policy courses_select_published_or_owner_staff on public.courses
-for select to anon, authenticated
+for select to authenticated
 using (status = 'published' or instructor_id = (select auth.uid()) or private.current_profile_role() in ('academic_admin','admin','super_admin'));
 
 drop policy if exists courses_insert_instructor_or_staff on public.courses;
@@ -213,9 +218,14 @@ create policy courses_delete_instructor_draft_or_staff on public.courses
 for delete to authenticated
 using ((private.current_profile_role() = 'instructor' and instructor_id = (select auth.uid()) and status = 'draft') or private.current_profile_role() in ('admin','super_admin'));
 
+drop policy if exists lessons_select_published_anon on public.lessons;
+create policy lessons_select_published_anon on public.lessons
+for select to anon
+using (status in ('approved','published') and exists (select 1 from public.courses c where c.id = lessons.course_id and c.status = 'published'));
+
 drop policy if exists lessons_select_published_or_owner_staff on public.lessons;
 create policy lessons_select_published_or_owner_staff on public.lessons
-for select to anon, authenticated
+for select to authenticated
 using (
   (status in ('approved','published') and exists (select 1 from public.courses c where c.id = lessons.course_id and c.status = 'published'))
   or exists (select 1 from public.courses c where c.id = lessons.course_id and c.instructor_id = (select auth.uid()))
