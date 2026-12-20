@@ -291,3 +291,29 @@ export async function updateCourseAction(formData: FormData) {
   if(error||!data)redirect("/instructor/courses/"+courseId+"?error="+notice("Course details could not be updated."));
   redirect("/instructor/courses/"+courseId+"?notice="+notice("Course details and learning outcomes updated."));
 }
+
+export async function submitAssessmentForReviewAction(formData: FormData) {
+  const { supabase, user, role } = await requireCourseAuthor();
+  const courseId = String(formData.get("courseId") ?? "");
+  const assessmentId = String(formData.get("assessmentId") ?? "");
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/instructor");
+
+  const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  const { data: assessment } = await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+  if (!course || !assessment || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+    redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Assessment is not editable or you do not have authoring access."));
+  }
+
+  const { data: questions } = await supabase.from("assessment_questions").select("id,question_type").eq("assessment_id",assessmentId);
+  if (!questions?.length) redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Add at least one question before submitting the assessment."));
+  const mcqIds = questions.filter((question)=>question.question_type==="multiple_choice").map((question)=>question.id);
+  if(mcqIds.length){
+    const {data:keys}=await supabase.from("assessment_answer_keys").select("question_id,correct_answer").in("question_id",mcqIds);
+    const keyed=new Set((keys||[]).filter((key)=>key.correct_answer!==null).map((key)=>key.question_id));
+    if(mcqIds.some((id)=>!keyed.has(id)))redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Every multiple-choice question must have a saved answer key."));
+  }
+
+  const {data,error}=await supabase.from("assessments").update({status:"submitted",review_notes:null,updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("status","draft").select("id").maybeSingle();
+  if(error||!data)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Assessment could not be submitted for academic review."));
+  redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+notice("Assessment submitted for academic review. Its questions are now frozen."));
+}
