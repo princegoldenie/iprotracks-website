@@ -69,7 +69,7 @@ export async function createCourseAction(formData: FormData) {
 }
 
 export async function createLessonAction(formData: FormData) {
-  const { supabase, user } = await requireCourseAuthor();
+  const { supabase } = await requireCourseAuthor();
   const courseId = String(formData.get("courseId") ?? "");
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
