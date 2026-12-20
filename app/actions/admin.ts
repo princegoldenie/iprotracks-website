@@ -201,7 +201,13 @@ export async function returnAssessmentForRevisionAction(formData: FormData) {
     .eq("id", assessmentId).eq("course_id", courseId).in("status", ["submitted","approved","published"])
     .select("id").maybeSingle();
   if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("Assessment could not be returned for revision."));
-  redirect("/admin/courses/" + courseId + "?notice=" + message("Assessment returned to draft for revision."));
+
+  const {data:course}=await supabase.from("courses").select("status").eq("id",courseId).maybeSingle();
+  if(course&&["submitted","approved"].includes(course.status)){
+    const {error:courseError}=await supabase.from("courses").update({status:"draft",review_notes:reviewNotes,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",courseId).eq("status",course.status);
+    if(courseError)redirect("/admin/courses/"+courseId+"?error="+message("Assessment returned, but the course must also be reopened for instructor revisions."));
+  }
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Assessment returned to draft for revision. The course was reopened if it was still under academic review."));
 }
 
 export async function publishAssessmentAction(formData: FormData) {
