@@ -12,7 +12,7 @@ export default async function TakeAssessmentPage({params,searchParams}:Props){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
  const {data:assessment}=await supabase.from("assessments").select("id,title,description,assessment_type,course_id,passing_score,attempts_allowed,status").eq("id",assessmentId).eq("status","published").maybeSingle();if(!assessment)notFound();
  const {data:course}=await supabase.from("courses").select("id,title,status").eq("id",assessment.course_id).eq("status","published").maybeSingle();if(!course)notFound();
- const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();if(!enrollment||enrollment.status!=="active")redirect("/courses/"+assessment.course_id);
+ const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();if(!enrollment||!["active","completed"].includes(enrollment.status))redirect("/courses/"+assessment.course_id);
  const {data:questions}=await supabase.from("assessment_questions").select("id,prompt,question_type,options,points,order_number").eq("assessment_id",assessmentId).order("order_number",{ascending:true});
  const {data:attempts}=await supabase.from("assessment_attempts").select("id,attempt_number,score,status,feedback,submitted_at").eq("assessment_id",assessmentId).eq("user_id",user.id).order("attempt_number",{ascending:true});
  const remaining=Math.max(0,assessment.attempts_allowed-(attempts?.length||0));const canAttempt=remaining>0&&Boolean(questions?.length);
