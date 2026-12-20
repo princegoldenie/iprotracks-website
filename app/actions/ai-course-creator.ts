@@ -10,7 +10,6 @@ export type AiAssessmentDraft={title:string;description:string;assessment_type:"
 export type AiCourseDraft={title:string;description:string;category:string;level:string;duration_hours:number;learning_objectives:string[];modules:AiModuleDraft[];assessments:AiAssessmentDraft[]};
 type GenerateResult={ok:true;draft:AiCourseDraft}|{ok:false;error:string};
 
-const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const staffRoles=["academic_admin","admin","super_admin"];
 const message=(value:string)=>encodeURIComponent(value.slice(0,180));
 
@@ -28,14 +27,14 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
  if(!text(draft.title,120)||!text(draft.description,2000)||!text(draft.category,120)||!text(draft.level,80)||!Number.isInteger(draft.duration_hours)||Number(draft.duration_hours)<1||Number(draft.duration_hours)>2000)return null;
  if(!Array.isArray(draft.learning_objectives)||draft.learning_objectives.length<3||draft.learning_objectives.length>20||!draft.learning_objectives.every((item)=>text(item,300)))return null;
  if(!Array.isArray(draft.modules)||draft.modules.length<1||draft.modules.length>12)return null;
- let totalLessons=0;let globalOrder=new Set<number>();
+ let totalLessons=0;const globalOrder=new Set<number>();
  const modules:AiModuleDraft[]=[];
  for(const rawModule of draft.modules){
   if(!rawModule||typeof rawModule!=="object"||Array.isArray(rawModule))return null;
-  const module=rawModule as Record<string,unknown>;
-  if(!text(module.title,180)||!text(module.description,2000)||!Array.isArray(module.lessons)||module.lessons.length<1||module.lessons.length>12)return null;
+  const moduleDraft=rawModule as Record<string,unknown>;
+  if(!text(moduleDraft.title,180)||!text(moduleDraft.description,2000)||!Array.isArray(moduleDraft.lessons)||moduleDraft.lessons.length<1||moduleDraft.lessons.length>12)return null;
   const lessons:AiLessonDraft[]=[];
-  for(const rawLesson of module.lessons){
+  for(const rawLesson of moduleDraft.lessons){
    if(!rawLesson||typeof rawLesson!=="object"||Array.isArray(rawLesson))return null;
    const lesson=rawLesson as Record<string,unknown>;
    if(!text(lesson.title,160)||!text(lesson.description,1000)||!text(lesson.content,50000)||lesson.content.trim().length<50)return null;
@@ -45,7 +44,7 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
    lessons.push({title:lesson.title.trim(),description:lesson.description.trim(),content:lesson.content.trim(),lesson_type:"text",order_number:order});
    totalLessons++;
   }
-  modules.push({title:module.title.trim(),description:module.description.trim(),lessons});
+  modules.push({title:moduleDraft.title.trim(),description:moduleDraft.description.trim(),lessons});
  }
  if(totalLessons>80)return null;
  if(!Array.isArray(draft.assessments)||draft.assessments.length>8)return null;
@@ -156,12 +155,12 @@ export async function saveAiCourseDraftAction(formData:FormData){
  const {data:course,error:courseError}=await supabase.from("courses").insert({title:draft.title,description:draft.description,category:draft.category,level:draft.level,duration_hours:draft.duration_hours,price:0,currency:"NGN",learning_objectives:draft.learning_objectives,instructor_id:user.id,status:"draft"}).select("id").single();
  if(courseError||!course)redirect("/instructor/ai-course-creator?error="+message("Course draft could not be created. Check your course author permissions."));
  const rollback=async()=>{await supabase.from("courses").delete().eq("id",course.id);};
- const moduleRows=draft.modules.map((module,index)=>({course_id:course.id,title:module.title,description:module.description,order_number:index+1}));
+ const moduleRows=draft.modules.map((moduleDraft,index)=>({course_id:course.id,title:moduleDraft.title,description:moduleDraft.description,order_number:index+1}));
  const {data:modules,error:moduleError}=await supabase.from("course_modules").insert(moduleRows).select("id,order_number");
  if(moduleError||!modules||modules.length!==draft.modules.length){await rollback();redirect("/instructor/ai-course-creator?error="+message("Module creation failed. The partial course draft was rolled back."));}
- const moduleMap=new Map(modules.map((module)=>[module.order_number,module.id]));
+ const moduleMap=new Map(modules.map((moduleDraft)=>[moduleDraft.order_number,moduleDraft.id]));
  let globalLessonOrder=1;
- const lessonRows=draft.modules.flatMap((module,index)=>module.lessons.map((lesson)=>({course_id:course.id,module_id:moduleMap.get(index+1)||null,title:lesson.title,description:lesson.description,content:lesson.content,order_number:globalLessonOrder++,lesson_type:"text",status:"draft"})));
+ const lessonRows=draft.modules.flatMap((moduleDraft,index)=>moduleDraft.lessons.map((lesson)=>({course_id:course.id,module_id:moduleMap.get(index+1)||null,title:lesson.title,description:lesson.description,content:lesson.content,order_number:globalLessonOrder++,lesson_type:"text",status:"draft"})));
  const {error:lessonError}=await supabase.from("lessons").insert(lessonRows);
  if(lessonError){await rollback();redirect("/instructor/ai-course-creator?error="+message("Lesson creation failed. The partial course draft was rolled back."));}
  for(const assessment of draft.assessments){
