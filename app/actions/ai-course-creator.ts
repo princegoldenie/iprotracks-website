@@ -103,7 +103,7 @@ export async function generateCourseOutlineAction(formData:FormData):Promise<Gen
  const sourceBrief=String(formData.get("sourceBrief")??"").trim();
  const sourceFile=formData.get("sourceFile");let uploadedSource="";
  if(sourceFile instanceof File&&sourceFile.size>0){try{uploadedSource=await extractUploadedSpecification(sourceFile);}catch(error){return {ok:false,error:error instanceof Error?error.message:"The uploaded source could not be extracted."};}}
- const sourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\\n\\n").slice(0,12000);
+ const sourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\n\n").slice(0,12000);
  if(topic.length<3||topic.length>300||audience.length<3||audience.length>500||purpose.length<10||purpose.length>1500||!Number.isInteger(durationHours)||durationHours<1||durationHours>2000||sourceBrief.length>4000){
   return {ok:false,error:"Please complete the topic, audience, purpose, duration, and ensure each field stays within its length limit."};
  }
