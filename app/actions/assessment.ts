@@ -12,7 +12,7 @@ export async function submitAssessmentAction(formData:FormData){
  const {data:assessment}=await supabase.from("assessments").select("id,course_id,assessment_type,status,attempts_allowed").eq("id",assessmentId).eq("status","published").maybeSingle();
  if(!assessment)redirect("/dashboard");
  const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();
- if(!enrollment||enrollment.status!=="active")redirect("/learning/"+assessment.course_id);
+ if(!enrollment||!["active","completed"].includes(enrollment.status))redirect("/learning/"+assessment.course_id);
  const {data:questions,error:questionsError}=await supabase.from("assessment_questions").select("id,question_type,options").eq("assessment_id",assessmentId).order("order_number",{ascending:true});
  if(questionsError||!questions?.length)redirect("/assessment/"+assessmentId+"?error="+message("Assessment questions could not be loaded."));
  const answers:Record<string,string>={};
@@ -31,4 +31,17 @@ export async function submitAssessmentAction(formData:FormData){
  if(attempt?.status==="passed")redirect("/learning/"+assessment.course_id+"?notice="+message("Assessment passed! Your result has been recorded."));
  if(attempt?.status==="failed")redirect("/assessment/"+assessmentId+"?notice="+message("Your quiz was submitted and scored. You can review your result and try again if attempts remain."));
  redirect("/assessment/"+assessmentId+"?notice="+message("Your assessment has been submitted and is awaiting academic grading."));
+}
+
+export async function gradeAssessmentAction(formData:FormData){
+ const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
+ const courseId=String(formData.get("courseId")??"");const assessmentId=String(formData.get("assessmentId")??"");const attemptId=String(formData.get("attemptId")??"");
+ const score=Number(formData.get("score")??-1);const feedback=String(formData.get("feedback")??"").trim();
+ if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||!uuidPattern.test(attemptId))redirect("/instructor");
+ if(!Number.isFinite(score)||score<0||score>100||feedback.length>5000)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+message("Score must be 0–100 and feedback no more than 5,000 characters."));
+ const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(!profile||!["instructor","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ const {data:result,error:gradeError}=await supabase.rpc("grade_assessment_attempt",{target_attempt_id:attemptId,grade_score:score,grade_feedback:feedback||null});
+ if(gradeError||!result)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+message("Grading failed. Confirm that this attempt is submitted and belongs to your course."));
+ redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+message("Assessment graded. Result: "+result.toUpperCase()+"."));
 }
