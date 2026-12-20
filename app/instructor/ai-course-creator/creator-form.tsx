@@ -6,6 +6,7 @@ import {generateCourseOutlineAction,saveAiCourseDraftAction} from "@/app/actions
 type Props={configured:boolean;initialError?:string};
 export default function AiCourseCreatorForm({configured,initialError}:Props){
  const [draftJson,setDraftJson]=useState("");
+ const [sourceBrief,setSourceBrief]=useState("");
  const [error,setError]=useState(initialError||"");
  const [notice,setNotice]=useState("");
  const [generating,setGenerating]=useState(false);
@@ -28,7 +29,8 @@ export default function AiCourseCreatorForm({configured,initialError}:Props){
    <label>Target learners<input name="audience" minLength={3} maxLength={500} required placeholder="e.g. Beginners, entrepreneurs, and working professionals"/></label>
    <div className="form-two-columns"><label>Course level<select name="level" defaultValue="Beginner"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Mixed level</option></select></label><label>Estimated learning hours<input name="durationHours" type="number" min={1} max={2000} defaultValue={20} required/></label></div>
    <label>Course purpose and goals<textarea name="purpose" rows={4} minLength={10} maxLength={1500} required placeholder="What practical capability should learners gain? What should they be able to do after this course?"/></label>
-   <label>Reference material / specification text (optional)<textarea name="sourceBrief" rows={8} maxLength={12000} placeholder="Paste key requirements, syllabus notes, or the relevant text from your reference document. Avoid confidential or personal data."/></label>
+   <label>Import reference text file (TXT or Markdown)<input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={async(event)=>{const file=event.currentTarget.files?.[0];if(!file)return;if(file.size>12000){setError("Reference file is larger than 12 KB. Please trim the text or paste a shorter brief.");return;}try{const text=await file.text();if(text.length>12000){setError("Reference file text exceeds 12,000 characters. Please trim it before using.");return;}setSourceBrief(text);setError("");setNotice("Reference text imported from "+file.name+".");}catch{setError("This text file could not be read in the browser.");}}}/></label>
+  <label>Reference material / specification text (optional)<textarea name="sourceBrief" rows={8} maxLength={12000} value={sourceBrief} onChange={(event)=>setSourceBrief(event.target.value)} placeholder="Paste key requirements, syllabus notes, or the relevant text from your reference document. Avoid confidential or personal data."/></label>
    <p className="ai-form-hint">This first build accepts pasted reference text. PDF/DOCX upload and extraction will be added as a separate secure file-processing stage.</p>
    <button className="button-primary ai-generate-button" type="submit" disabled={!configured||generating}>{generating?"Generating course outline…":"Generate course outline"} <span>{generating?"…":"✦"}</span></button>
   </form>
