@@ -23,7 +23,7 @@ async function requireCourseCreator(){
 function validateCourseDraft(value:unknown):AiCourseDraft|null{
  if(!value||typeof value!=="object"||Array.isArray(value))return null;
  const draft=value as Record<string,unknown>;
- const text=(v:unknown,max:number)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
+ const text=(v:unknown,max:number):v is string=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
  if(!text(draft.title,120)||!text(draft.description,2000)||!text(draft.category,120)||!text(draft.level,80)||!Number.isInteger(draft.duration_hours)||Number(draft.duration_hours)<1||Number(draft.duration_hours)>2000)return null;
  if(!Array.isArray(draft.learning_objectives)||draft.learning_objectives.length<3||draft.learning_objectives.length>20||!draft.learning_objectives.every((item)=>text(item,300)))return null;
  if(!Array.isArray(draft.modules)||draft.modules.length<1||draft.modules.length>12)return null;
@@ -32,19 +32,21 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
  for(const rawModule of draft.modules){
   if(!rawModule||typeof rawModule!=="object"||Array.isArray(rawModule))return null;
   const moduleDraft=rawModule as Record<string,unknown>;
-  if(!text(moduleDraft.title,180)||!text(moduleDraft.description,2000)||!Array.isArray(moduleDraft.lessons)||moduleDraft.lessons.length<1||moduleDraft.lessons.length>12)return null;
+  const moduleTitle=moduleDraft.title;const moduleDescription=moduleDraft.description;const rawLessons=moduleDraft.lessons;
+  if(!text(moduleTitle,180)||!text(moduleDescription,2000)||!Array.isArray(rawLessons)||rawLessons.length<1||rawLessons.length>12)return null;
   const lessons:AiLessonDraft[]=[];
-  for(const rawLesson of moduleDraft.lessons){
+  for(const rawLesson of rawLessons){
    if(!rawLesson||typeof rawLesson!=="object"||Array.isArray(rawLesson))return null;
    const lesson=rawLesson as Record<string,unknown>;
-   if(!text(lesson.title,160)||!text(lesson.description,1000)||!text(lesson.content,50000)||lesson.content.trim().length<50)return null;
+   const lessonTitle=lesson.title;const lessonDescription=lesson.description;const lessonContent=lesson.content;
+   if(!text(lessonTitle,160)||!text(lessonDescription,1000)||!text(lessonContent,50000)||lessonContent.trim().length<50)return null;
    const order=Number(lesson.order_number);
    if(!Number.isInteger(order)||order<1||order>500||globalOrder.has(order))return null;
    globalOrder.add(order);
-   lessons.push({title:lesson.title.trim(),description:lesson.description.trim(),content:lesson.content.trim(),lesson_type:"text",order_number:order});
+   lessons.push({title:lessonTitle.trim(),description:lessonDescription.trim(),content:lessonContent.trim(),lesson_type:"text",order_number:order});
    totalLessons++;
   }
-  modules.push({title:moduleDraft.title.trim(),description:moduleDraft.description.trim(),lessons});
+  modules.push({title:moduleTitle.trim(),description:moduleDescription.trim(),lessons});
  }
  if(totalLessons>80)return null;
  if(!Array.isArray(draft.assessments)||draft.assessments.length>8)return null;
@@ -65,7 +67,9 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
   }
   assessments.push({title:String(assessment.title).trim(),description:String(assessment.description).trim(),assessment_type:assessment.assessment_type as AiAssessmentDraft["assessment_type"],passing_score:Number(assessment.passing_score),attempts_allowed:Number(assessment.attempts_allowed),questions});
  }
- return {title:draft.title.trim(),description:draft.description.trim(),category:draft.category.trim(),level:draft.level.trim(),duration_hours:Number(draft.duration_hours),learning_objectives:draft.learning_objectives.map((item)=>String(item).trim()),modules,assessments};
+ const title=draft.title;const description=draft.description;const category=draft.category;const level=draft.level;
+ if(!text(title,120)||!text(description,2000)||!text(category,120)||!text(level,80))return null;
+ return {title:title.trim(),description:description.trim(),category:category.trim(),level:level.trim(),duration_hours:Number(draft.duration_hours),learning_objectives:draft.learning_objectives.map((item)=>String(item).trim()),modules,assessments};
 }
 
 export async function generateCourseOutlineAction(formData:FormData):Promise<GenerateResult>{
