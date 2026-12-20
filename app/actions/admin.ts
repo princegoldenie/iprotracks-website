@@ -36,14 +36,27 @@ export async function returnCourseForRevisionAction(formData: FormData) {
   const courseId = String(formData.get("courseId") ?? "");
   const reviewNotes = String(formData.get("reviewNotes") ?? "").trim();
   if (!uuidPattern.test(courseId)) redirect("/admin");
-  if (reviewNotes.length < 5 || reviewNotes.length > 2000) redirect("/admin/courses/" + courseId + "?error=" + message("Please provide a clear revision note (5–2,000 characters)."));
+  if (reviewNotes.length < 5 || reviewNotes.length > 2000) {
+    redirect("/admin/courses/" + courseId + "?error=" + message("Please provide a clear revision note (5–2,000 characters)."));
+  }
 
+  const reviewedAt = new Date().toISOString();
   const { data, error } = await supabase.from("courses")
-    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
-    .eq("id", courseId).eq("status", "submitted").select("id").maybeSingle();
+    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: reviewedAt })
+    .eq("id", courseId).in("status", ["submitted", "approved", "published"])
+    .select("id").maybeSingle();
 
   if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This course could not be returned for revision."));
-  redirect("/admin/courses/" + courseId + "?notice=" + message("Course returned to the instructor for revision."));
+
+  const { error: lessonsError } = await supabase.from("lessons")
+    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: reviewedAt })
+    .eq("course_id", courseId).in("status", ["submitted", "approved", "published"]);
+
+  if (lessonsError) {
+    redirect("/admin/courses/" + courseId + "?error=" + message("The course was withdrawn to draft, but lesson review states need a follow-up check."));
+  }
+
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Course withdrawn from the catalog and returned to the instructor for revision."));
 }
 
 export async function publishCourseAction(formData: FormData) {
@@ -99,13 +112,25 @@ export async function returnLessonForRevisionAction(formData: FormData) {
   const lessonId = String(formData.get("lessonId") ?? "");
   const reviewNotes = String(formData.get("reviewNotes") ?? "").trim();
   if (!uuidPattern.test(courseId) || !uuidPattern.test(lessonId)) redirect("/admin");
-  if (reviewNotes.length < 5 || reviewNotes.length > 2000) redirect("/admin/courses/" + courseId + "?error=" + message("Please provide a clear lesson revision note."));
+  if (reviewNotes.length < 5 || reviewNotes.length > 2000) {
+    redirect("/admin/courses/" + courseId + "?error=" + message("Please provide a clear lesson revision note."));
+  }
 
+  const reviewedAt = new Date().toISOString();
   const { data, error } = await supabase.from("lessons")
-    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+    .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: reviewedAt })
     .eq("id", lessonId).eq("course_id", courseId).in("status", ["submitted", "approved", "published"])
     .select("id").maybeSingle();
 
   if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This lesson could not be returned for revision."));
-  redirect("/admin/courses/" + courseId + "?notice=" + message("Lesson returned to the instructor for revision."));
+
+  const { data: course } = await supabase.from("courses").select("status").eq("id", courseId).maybeSingle();
+  if (course && ["approved", "published"].includes(course.status)) {
+    const { error: courseError } = await supabase.from("courses")
+      .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: reviewedAt })
+      .eq("id", courseId).eq("status", course.status);
+    if (courseError) redirect("/admin/courses/" + courseId + "?error=" + message("Lesson returned, but the course withdrawal needs a follow-up check."));
+  }
+
+  redirect("/admin/courses/" + courseId + "?notice=" + message("Lesson returned to the instructor for revision. The course was moved to draft if it had already been approved or published."));
 }
