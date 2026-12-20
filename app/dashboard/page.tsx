@@ -13,6 +13,7 @@ export default async function DashboardPage() {
   const name = user.user_metadata?.full_name || user.email || "Learner";
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const canAdmin = Boolean(profile && ["academic_admin", "admin", "super_admin"].includes(profile.role));
+  const canFinance = Boolean(profile && ["admin", "super_admin"].includes(profile.role));
   const canInstructor = Boolean(profile && staffRoles.includes(profile.role));
 
   const { data: enrollments } = await supabase.from("enrollments")
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
     <main className="workspace learner-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>iProTracks workspace</small></span></Link>
-        <div className="workspace-header-actions">{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio ↗</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin ↗</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
+        <div className="workspace-header-actions">{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio ↗</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin ↗</Link>}{canFinance&&<Link className="header-cta" href="/admin/payments">Finance ↗</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
       </header>
       <section className="workspace-content">
         <div className="eyebrow eyebrow-dark">LEARNER WORKSPACE</div>
