@@ -184,7 +184,7 @@ export async function createAssessmentAction(formData: FormData) {
   }
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!course || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!course || (role === "instructor" && (course.instructor_id !== user.id || !["draft","published"].includes(course.status)))) {
     redirect("/instructor");
   }
 
@@ -224,7 +224,7 @@ export async function createAssessmentQuestionAction(formData: FormData) {
 
   const { data: assessment } = await supabase.from("assessments").select("id,course_id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!assessment || !course || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!assessment || !course || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || !["draft","published"].includes(course.status)))) {
     redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("This assessment is frozen or you do not have authoring access."));
   }
 
@@ -300,7 +300,7 @@ export async function submitAssessmentForReviewAction(formData: FormData) {
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
   const { data: assessment } = await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
-  if (!course || !assessment || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!course || !assessment || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || !["draft","published"].includes(course.status)))) {
     redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Assessment is not editable or you do not have authoring access."));
   }
 
