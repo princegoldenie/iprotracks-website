@@ -12,7 +12,7 @@ export default async function LessonViewerPage({params,searchParams}:Props){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
  const {data:enrollment}=await supabase.from("enrollments").select("id,status,progress").eq("user_id",user.id).eq("course_id",courseId).maybeSingle();
  if(!enrollment||!["active","completed"].includes(enrollment.status))redirect("/courses/"+courseId);
- const {data:course}=await supabase.from("courses").select("id,title,status").eq("id",courseId).eq("status","published").maybeSingle();if(!course)notFound();
+ const {data:course}=await supabase.from("courses").select("id,title,status").eq("id",courseId).maybeSingle();if(!course)notFound();
  const {data:lesson}=await supabase.from("lessons").select("id,title,description,content,video_url,order_number,lesson_type,status,resource_links").eq("id",lessonId).eq("course_id",courseId).in("status",["approved","published"]).maybeSingle();if(!lesson)notFound();
  const {data:lessons}=await supabase.from("lessons").select("id,title,order_number").eq("course_id",courseId).in("status",["approved","published"]).order("order_number",{ascending:true});
  const index=lessons?.findIndex((item)=>item.id===lessonId)??-1;const next=index>=0?lessons?.[index+1]:null;const previous=index>0?lessons?.[index-1]:null;
