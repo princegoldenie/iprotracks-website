@@ -71,6 +71,7 @@ export async function createCourseAction(formData: FormData) {
 export async function createLessonAction(formData: FormData) {
   const { supabase } = await requireCourseAuthor();
   const courseId = String(formData.get("courseId") ?? "");
+  const moduleId = String(formData.get("moduleId") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const content = String(formData.get("content") ?? "").trim();
@@ -79,6 +80,8 @@ export async function createLessonAction(formData: FormData) {
   const videoUrl = String(formData.get("videoUrl") ?? "").trim();
 
   if (!uuidPattern.test(courseId)) redirect("/instructor");
+  if (moduleId && !uuidPattern.test(moduleId)) redirect("/instructor/courses/" + courseId);
+  if (moduleId) { const {data:module}=await supabase.from("course_modules").select("id").eq("id",moduleId).eq("course_id",courseId).maybeSingle(); if(!module) redirect("/instructor/courses/"+courseId+"?error="+notice("Select a module belonging to this course.")); }
   if (title.length < 2 || title.length > 160 || description.length > 1000 || content.length > 50000) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Check the lesson title and text lengths."));
   }
@@ -91,6 +94,7 @@ export async function createLessonAction(formData: FormData) {
 
   const { error } = await supabase.from("lessons").insert({
     course_id: courseId,
+    module_id: moduleId || null,
     title,
     description: description || null,
     content: content || null,
@@ -131,6 +135,7 @@ export async function updateLessonAction(formData: FormData) {
   const { supabase } = await requireCourseAuthor();
   const courseId = String(formData.get("courseId") ?? "");
   const lessonId = String(formData.get("lessonId") ?? "");
+  const moduleId = String(formData.get("moduleId") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const content = String(formData.get("content") ?? "").trim();
@@ -139,6 +144,8 @@ export async function updateLessonAction(formData: FormData) {
   const videoUrl = String(formData.get("videoUrl") ?? "").trim();
 
   if (!uuidPattern.test(courseId) || !uuidPattern.test(lessonId)) redirect("/instructor");
+  if (moduleId && !uuidPattern.test(moduleId)) redirect("/instructor/courses/" + courseId);
+  if (moduleId) { const {data:module}=await supabase.from("course_modules").select("id").eq("id",moduleId).eq("course_id",courseId).maybeSingle(); if(!module) redirect("/instructor/courses/"+courseId+"?error="+notice("Select a module belonging to this course.")); }
   if (title.length < 2 || title.length > 160 || description.length > 1000 || content.length > 50000) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Check the lesson title and text lengths."));
   }
@@ -150,6 +157,7 @@ export async function updateLessonAction(formData: FormData) {
   }
 
   const { data, error } = await supabase.from("lessons").update({
+    module_id: moduleId || null,
     title,
     description: description || null,
     content: content || null,
@@ -316,4 +324,32 @@ export async function submitAssessmentForReviewAction(formData: FormData) {
   const {data,error}=await supabase.from("assessments").update({status:"submitted",review_notes:null,updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("status","draft").select("id").maybeSingle();
   if(error||!data)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Assessment could not be submitted for academic review."));
   redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+notice("Assessment submitted for academic review. Its questions are now frozen."));
+}
+
+export async function createCourseModuleAction(formData: FormData) {
+  const { supabase, user, role } = await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");
+  const title=String(formData.get("title")??"").trim();
+  const description=String(formData.get("description")??"").trim();
+  const orderNumber=Number(formData.get("orderNumber")??1);
+  if(!uuidPattern.test(courseId))redirect("/instructor");
+  if(title.length<2||title.length>180||description.length>2000||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>500)redirect("/instructor/courses/"+courseId+"?error="+notice("Check module title, description, and order number."));
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if(!course||(role==="instructor"&&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
+  const {error}=await supabase.from("course_modules").insert({course_id:courseId,title,description:description||null,order_number:orderNumber});
+  if(error)redirect("/instructor/courses/"+courseId+"?error="+notice("Module could not be saved. Check the module order number."));
+  redirect("/instructor/courses/"+courseId+"?notice="+notice("Course module saved."));
+}
+
+export async function updateCourseModuleAction(formData: FormData) {
+  const {supabase,user,role}=await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");const moduleId=String(formData.get("moduleId")??"");
+  const title=String(formData.get("title")??"").trim();const description=String(formData.get("description")??"").trim();const orderNumber=Number(formData.get("orderNumber")??1);
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(moduleId))redirect("/instructor");
+  if(title.length<2||title.length>180||description.length>2000||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>500)redirect("/instructor/courses/"+courseId+"?error="+notice("Check module title, description, and order number."));
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if(!course||(role==="instructor"&&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
+  const {data,error}=await supabase.from("course_modules").update({title,description:description||null,order_number:orderNumber,updated_at:new Date().toISOString()}).eq("id",moduleId).eq("course_id",courseId).select("id").maybeSingle();
+  if(error||!data)redirect("/instructor/courses/"+courseId+"?error="+notice("Module could not be updated."));
+  redirect("/instructor/courses/"+courseId+"?notice="+notice("Module details updated."));
 }
