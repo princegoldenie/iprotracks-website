@@ -8,7 +8,6 @@ const items = [
   ["02", "Assessments", "Quizzes, practical assignments, and feedback are being integrated.", "IN DEVELOPMENT"],
   ["03", "Certificates", "Completion records and certification workflows follow assessment QA.", "PLANNED"],
 ];
-const authorRoles = ["instructor", "academic_admin", "admin", "super_admin"];
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -20,7 +19,6 @@ export default async function DashboardPage() {
 
   const name = user.user_metadata?.full_name || user.email || "Learner";
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const canAuthor = Boolean(profile && authorRoles.includes(profile.role));
   const canAdmin = Boolean(profile && ["academic_admin", "admin", "super_admin"].includes(profile.role));
 
   return (
