@@ -27,6 +27,11 @@ export type Database = {
           learning_objectives: NonNullable<Json>
           level: string | null
           price: number
+          published_at: string | null
+          published_by: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: string
           title: string
           updated_at: string
@@ -44,6 +49,11 @@ export type Database = {
           learning_objectives?: NonNullable<Json>
           level?: string | null
           price?: number
+          published_at?: string | null
+          published_by?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -60,6 +70,11 @@ export type Database = {
           learning_objectives?: NonNullable<Json>
           level?: string | null
           price?: number
+          published_at?: string | null
+          published_by?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           title?: string
           updated_at?: string
