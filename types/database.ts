@@ -639,6 +639,16 @@ export type Database = {
         Args: { target_course_id: string }
         Returns: number
       }
+      verify_course_certificate: {
+        Args: { target_certificate_code: string }
+        Returns: {
+          certificate_code: string
+          course_title: string
+          holder_name: string
+          issued_at: string
+          status: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
