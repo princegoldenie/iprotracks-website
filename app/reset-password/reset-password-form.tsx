@@ -5,23 +5,26 @@ import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "@/types/database";
 
-const supabase=createBrowserClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+let supabaseClient:ReturnType<typeof createBrowserClient>|null=null;
+function getSupabaseClient(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;if(!url||!key)throw new Error("Supabase browser configuration is missing.");if(!supabaseClient)supabaseClient=createBrowserClient<Database>(url,key);return supabaseClient;}
 
 export default function ResetPasswordForm(){
  const router=useRouter();const [ready,setReady]=useState(false);const [error,setError]=useState("");const [loading,setLoading]=useState(false);
  useEffect(()=>{
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+  let subscription:{unsubscribe:()=>void}|undefined;
+  try{const client=getSupabaseClient();const {data}=client.auth.onAuthStateChange((event,session)=>{
    if((event==="PASSWORD_RECOVERY"||event==="INITIAL_SESSION")&&session){setReady(true);setError("");}
    else if(event==="INITIAL_SESSION"&&!session){setError("This recovery link is invalid or expired. Request a new password-reset link.");}
-  });
-  return ()=>subscription.unsubscribe();
+  });subscription=data.subscription;}catch{setError("Supabase browser configuration is missing. Please contact the academy administrator.");}
+  return ()=>subscription?.unsubscribe();
  },[]);
  async function submit(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setLoading(true);
   const data=new FormData(event.currentTarget);const password=String(data.get("password")??"");const confirm=String(data.get("confirmPassword")??"");
   if(password.length<8){setError("Your password must contain at least 8 characters.");setLoading(false);return;}
   if(password!==confirm){setError("The passwords do not match.");setLoading(false);return;}
-  const {error:authError}=await supabase.auth.updateUser({password});
+  let client:ReturnType<typeof createBrowserClient>;try{client=getSupabaseClient();}catch{setError("Supabase browser configuration is missing. Please contact the academy administrator.");setLoading(false);return;}
+  const {error:authError}=await client.auth.updateUser({password});
   setLoading(false);
   if(authError){setError("Password could not be updated. Request a fresh recovery link and try again.");return;}
   router.push("/login?notice="+encodeURIComponent("Your password has been updated. Sign in with your new password."));
