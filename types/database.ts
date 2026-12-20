@@ -283,6 +283,45 @@ export type Database = {
           },
         ]
       }
+      course_modules: {
+        Row: {
+          course_id: string
+          created_at: string
+          description: string | null
+          id: string
+          order_number: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          order_number: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          order_number?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_modules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           category: string | null
@@ -441,6 +480,7 @@ export type Database = {
           description: string | null
           id: string
           lesson_type: string
+          module_id: string | null
           order_number: number | null
           resource_links: NonNullable<Json>
           review_notes: string | null
@@ -459,6 +499,7 @@ export type Database = {
           description?: string | null
           id?: string
           lesson_type?: string
+          module_id?: string | null
           order_number?: number | null
           resource_links?: NonNullable<Json>
           review_notes?: string | null
@@ -476,6 +517,7 @@ export type Database = {
           description?: string | null
           id?: string
           lesson_type?: string
+          module_id?: string | null
           order_number?: number | null
           resource_links?: NonNullable<Json>
           review_notes?: string | null
@@ -492,6 +534,13 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "course_modules"
             referencedColumns: ["id"]
           },
         ]
