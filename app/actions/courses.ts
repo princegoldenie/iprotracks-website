@@ -166,3 +166,83 @@ export async function updateLessonAction(formData: FormData) {
 
   redirect("/instructor/courses/" + courseId + "?notice=" + notice("Lesson updated and returned to draft review."));
 }
+
+export async function createAssessmentAction(formData: FormData) {
+  const { supabase, user, role } = await requireCourseAuthor();
+  const courseId = String(formData.get("courseId") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const assessmentType = String(formData.get("assessmentType") ?? "quiz");
+  const passingScore = Number(formData.get("passingScore") ?? 70);
+  const attemptsAllowed = Number(formData.get("attemptsAllowed") ?? 3);
+  if (!uuidPattern.test(courseId)) redirect("/instructor");
+  if (title.length < 3 || title.length > 180 || description.length > 3000 || !["quiz","project"].includes(assessmentType)) {
+    redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("Check the assessment title, description, and type."));
+  }
+  if (!Number.isInteger(passingScore) || passingScore < 0 || passingScore > 100 || !Number.isInteger(attemptsAllowed) || attemptsAllowed < 1 || attemptsAllowed > 10) {
+    redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("Passing score must be 0–100 and attempts must be 1–10."));
+  }
+
+  const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if (!course || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+    redirect("/instructor");
+  }
+
+  const { data: assessment, error } = await supabase.from("assessments").insert({
+    course_id: courseId,
+    assessment_type: assessmentType,
+    title,
+    description: description || null,
+    passing_score: passingScore,
+    attempts_allowed: attemptsAllowed,
+    status: "draft",
+    created_by: user.id,
+  }).select("id").single();
+
+  if (error || !assessment) redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("Assessment draft could not be created."));
+  redirect("/instructor/courses/" + courseId + "/assessments/" + assessment.id + "?notice=" + notice("Assessment draft created. Add questions before submitting for academic review."));
+}
+
+export async function createAssessmentQuestionAction(formData: FormData) {
+  const { supabase, user, role } = await requireCourseAuthor();
+  const courseId = String(formData.get("courseId") ?? "");
+  const assessmentId = String(formData.get("assessmentId") ?? "");
+  const prompt = String(formData.get("prompt") ?? "").trim();
+  const questionType = String(formData.get("questionType") ?? "multiple_choice");
+  const optionsText = String(formData.get("options") ?? "").trim();
+  const correctAnswer = String(formData.get("correctAnswer") ?? "").trim();
+  const points = Number(formData.get("points") ?? 1);
+  const orderNumber = Number(formData.get("orderNumber") ?? 1);
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/instructor");
+  if (prompt.length < 3 || prompt.length > 5000 || !["multiple_choice","short_answer"].includes(questionType) || !Number.isInteger(points) || points < 1 || points > 100 || !Number.isInteger(orderNumber) || orderNumber < 1 || orderNumber > 1000) {
+    redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Check the prompt, question type, points, and order."));
+  }
+  const options = questionType === "multiple_choice" ? optionsText.split("\n").map((option)=>option.trim()).filter(Boolean) : [];
+  if (questionType === "multiple_choice" && (options.length < 2 || options.length > 8 || options.some((option)=>option.length>500) || !options.includes(correctAnswer))) {
+    redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Multiple-choice questions need 2–8 options and a correct answer matching one option."));
+  }
+
+  const { data: assessment } = await supabase.from("assessments").select("id,course_id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+  const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if (!assessment || !course || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+    redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("This assessment is frozen or you do not have authoring access."));
+  }
+
+  const { data: question, error } = await supabase.from("assessment_questions").insert({
+    assessment_id: assessmentId,
+    prompt,
+    question_type: questionType,
+    options,
+    points,
+    order_number,
+  }).select("id").single();
+  if (error || !question) redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Question could not be saved. Check its order number."));
+  if (questionType === "multiple_choice") {
+    const { error: keyError } = await supabase.from("assessment_answer_keys").insert({question_id:question.id,correct_answer:correctAnswer});
+    if (keyError) {
+      await supabase.from("assessment_questions").delete().eq("id",question.id);
+      redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("The question was rolled back because its answer key could not be saved."));
+    }
+  }
+  redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?notice=" + notice("Question saved to the assessment draft."));
+}
