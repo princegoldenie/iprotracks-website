@@ -16,8 +16,9 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     .eq("id", courseId).eq("status", "published").maybeSingle();
   if (error || !course) notFound();
 
+  const {data:modules}=await supabase.from("course_modules").select("id,title,description,order_number").eq("course_id",courseId).order("order_number",{ascending:true});
   const { data: lessons } = await supabase.from("lessons")
-    .select("id,title,description,order_number,status")
+    .select("id,module_id,title,description,order_number,status")
     .eq("course_id", courseId).in("status", ["approved", "published"])
     .order("order_number", { ascending: true });
 
@@ -33,6 +34,9 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     payment = paymentData;
   }
+
+  const groupedModules=(modules||[]).map((module)=>({...module,lessons:(lessons||[]).filter((lesson)=>lesson.module_id===module.id)})).filter((module)=>module.lessons.length>0);
+  const standaloneLessons=(lessons||[]).filter((lesson)=>!lesson.module_id);
 
   const objectives = Array.isArray(course.learning_objectives)
     ? course.learning_objectives.filter((item): item is string => typeof item === "string")
@@ -56,7 +60,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
           <div className="eyebrow eyebrow-dark">LEARNING OUTCOMES</div><h2>What you will work toward</h2>
           {objectives.length ? <ul className="objective-list">{objectives.map((item, i) => <li key={i}><span>✓</span>{item}</li>)}</ul> : <p className="detail-muted">Course outcomes and practical projects are being prepared by the academic team.</p>}
           <div className="eyebrow eyebrow-dark lesson-eyebrow">COURSE OUTLINE</div><h2>Published lessons</h2>
-          {lessons?.length ? <ol className="outline-list">{lessons.map((lesson) => <li key={lesson.id}><span className="outline-number">{String(lesson.order_number || 1).padStart(2, "0")}</span><div><strong>{lesson.title}</strong>{lesson.description && <p>{lesson.description}</p>}</div><span className="outline-state">LESSON</span></li>)}</ol> : <div className="catalog-empty catalog-empty-small"><p>The lesson outline will be shown when the instructor publishes course lessons.</p></div>}
+          {lessons?.length ? <div className="public-module-outline">{groupedModules.map((module)=><section className="public-module-section" key={module.id}><div className="public-module-heading"><span>MODULE {String(module.order_number).padStart(2,"0")}</span><strong>{module.title}</strong><small>{module.lessons.length} lesson(s)</small></div><ol className="outline-list">{module.lessons.map((lesson)=><li key={lesson.id}><span className="outline-number">{String(lesson.order_number||1).padStart(2,"0")}</span><div><strong>{lesson.title}</strong>{lesson.description&&<p>{lesson.description}</p>}</div><span className="outline-state">LESSON</span></li>)}</ol></section>)}{standaloneLessons.length>0&&<section className="public-module-section"><div className="public-module-heading"><span>ADDITIONAL</span><strong>Standalone lessons</strong></div><ol className="outline-list">{standaloneLessons.map((lesson)=><li key={lesson.id}><span className="outline-number">{String(lesson.order_number||1).padStart(2,"0")}</span><div><strong>{lesson.title}</strong>{lesson.description&&<p>{lesson.description}</p>}</div><span className="outline-state">LESSON</span></li>)}</ol></section>}</div> : <div className="catalog-empty catalog-empty-small"><p>The lesson outline will be shown when the instructor publishes course lessons.</p></div>}
         </div>
         <aside className="course-detail-aside"><div className="aside-card"><div className="eyebrow">READY TO BEGIN?</div><h3>Take the next step.</h3>
           {enrollment && ["active", "completed"].includes(enrollment.status) ? <><p>You are enrolled in this course. Your recorded progress is {enrollment.progress}%.</p><Link className="button-primary" href={"/learning/" + course.id}>Continue learning <span>↗</span></Link></>
