@@ -74,3 +74,12 @@ export async function requestPasswordResetAction(formData:FormData){
  if(error)redirect("/forgot-password?error="+message("We could not send the reset link. Check the email and try again."));
  redirect("/forgot-password?notice="+message("If an account exists for this email, a password-reset link has been sent."));
 }
+
+export async function updateProfileNameAction(formData:FormData){
+ const fullName=String(formData.get("fullName")??"").trim();
+ if(fullName.length<2||fullName.length>120)redirect("/profile?error="+message("Your display name must be 2–120 characters."));
+ const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
+ const {data,error:updateError}=await supabase.from("profiles").update({full_name:fullName,updated_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
+ if(updateError||!data)redirect("/profile?error="+message("Your profile could not be updated."));
+ redirect("/profile?notice="+message("Your display name has been updated."));
+}
