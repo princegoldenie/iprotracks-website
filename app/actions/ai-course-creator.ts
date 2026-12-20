@@ -160,7 +160,8 @@ export async function saveAiCourseDraftAction(formData:FormData){
  const {data:modules,error:moduleError}=await supabase.from("course_modules").insert(moduleRows).select("id,order_number");
  if(moduleError||!modules||modules.length!==draft.modules.length){await rollback();redirect("/instructor/ai-course-creator?error="+message("Module creation failed. The partial course draft was rolled back."));}
  const moduleMap=new Map(modules.map((module)=>[module.order_number,module.id]));
- const lessonRows=draft.modules.flatMap((module,index)=>module.lessons.map((lesson)=>({course_id:course.id,module_id:moduleMap.get(index+1)||null,title:lesson.title,description:lesson.description,content:lesson.content,order_number:lesson.order_number,lesson_type:"text",status:"draft"})));
+ let globalLessonOrder=1;
+ const lessonRows=draft.modules.flatMap((module,index)=>module.lessons.map((lesson)=>({course_id:course.id,module_id:moduleMap.get(index+1)||null,title:lesson.title,description:lesson.description,content:lesson.content,order_number:globalLessonOrder++,lesson_type:"text",status:"draft"})));
  const {error:lessonError}=await supabase.from("lessons").insert(lessonRows);
  if(lessonError){await rollback();redirect("/instructor/ai-course-creator?error="+message("Lesson creation failed. The partial course draft was rolled back."));}
  for(const assessment of draft.assessments){
