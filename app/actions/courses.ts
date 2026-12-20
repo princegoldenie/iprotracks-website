@@ -184,7 +184,7 @@ export async function createAssessmentAction(formData: FormData) {
   }
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!course || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!course || (role === "instructor" && (course.instructor_id !== user.id || !["draft","published"].includes(course.status)))) {
     redirect("/instructor");
   }
 
