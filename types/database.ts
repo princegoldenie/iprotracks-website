@@ -231,13 +231,13 @@ export type Database = {
         Row: {
           admin_note: string | null
           amount: number
-          course_id: string | null
+          course_id: string
           created_at: string | null
           currency: string
           full_name: string | null
           id: string
           payment_method: string
-          reference: string | null
+          reference: string
           status: string
           user_id: string
           verified_at: string | null
@@ -247,13 +247,13 @@ export type Database = {
         Insert: {
           admin_note?: string | null
           amount?: number
-          course_id?: string | null
+          course_id: string
           created_at?: string | null
           currency?: string
           full_name?: string | null
           id?: string
           payment_method?: string
-          reference?: string | null
+          reference: string
           status?: string
           user_id: string
           verified_at?: string | null
@@ -262,13 +262,13 @@ export type Database = {
         Update: {
           admin_note?: string | null
           amount?: number
-          course_id?: string | null
+          course_id?: string
           created_at?: string | null
           currency?: string
           full_name?: string | null
           id?: string
           payment_method?: string
-          reference?: string | null
+          reference?: string
           status?: string
           user_id?: string
           verified_at?: string | null
@@ -342,7 +342,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      approve_payment_and_enroll: {
+        Args: { target_payment_id: string }
+        Returns: string
+      }
+      update_course_progress: {
+        Args: { target_course_id: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
