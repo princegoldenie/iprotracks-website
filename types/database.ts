@@ -16,88 +16,128 @@ export type Database = {
     Tables: {
       courses: {
         Row: {
+          category: string | null
           created_at: string | null
+          currency: string
           description: string | null
+          duration_hours: number | null
           id: string
           image: string | null
           instructor_id: string | null
-          title: string | null
+          learning_objectives: NonNullable<Json>
+          level: string | null
+          price: number
+          status: string
+          title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
+          category?: string | null
           created_at?: string | null
+          currency?: string
           description?: string | null
+          duration_hours?: number | null
           id?: string
           image?: string | null
           instructor_id?: string | null
-          title?: string | null
+          learning_objectives?: NonNullable<Json>
+          level?: string | null
+          price?: number
+          status?: string
+          title: string
+          updated_at?: string
         }
         Update: {
+          category?: string | null
           created_at?: string | null
+          currency?: string
           description?: string | null
+          duration_hours?: number | null
           id?: string
           image?: string | null
           instructor_id?: string | null
-          title?: string | null
+          learning_objectives?: NonNullable<Json>
+          level?: string | null
+          price?: number
+          status?: string
+          title?: string
+          updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "courses_instructor_id_profiles_fkey"
+            columns: ["instructor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       enrollments: {
         Row: {
-          course_id: string | null
+          course_id: string
           created_at: string | null
           id: string
-          progress: number | null
-          status: string | null
+          progress: number
+          status: string
           updated_at: string | null
-          user_id: string | null
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          course_id?: string | null
+          course_id: string
           created_at?: string | null
           id?: string
-          progress?: number | null
-          status?: string | null
+          progress?: number
+          status?: string
           updated_at?: string | null
-          user_id?: string | null
+          user_id: string
         }
         Update: {
-          course_id?: string | null
+          course_id?: string
           created_at?: string | null
           id?: string
-          progress?: number | null
-          status?: string | null
+          progress?: number
+          status?: string
           updated_at?: string | null
-          user_id?: string | null
+          user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_course_id_courses_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lesson_progress: {
         Row: {
-          completed: boolean | null
+          completed: boolean
           completed_at: string | null
           created_at: string | null
           id: string
-          lesson_id: string | null
-          user_id: string | null
+          lesson_id: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          completed?: boolean | null
+          completed?: boolean
           completed_at?: string | null
           created_at?: string | null
           id?: string
-          lesson_id?: string | null
-          user_id?: string | null
+          lesson_id: string
+          user_id: string
         }
         Update: {
-          completed?: boolean | null
+          completed?: boolean
           completed_at?: string | null
           created_at?: string | null
           id?: string
-          lesson_id?: string | null
-          user_id?: string | null
+          lesson_id?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -112,30 +152,45 @@ export type Database = {
       lessons: {
         Row: {
           content: string | null
-          course_id: string | null
+          course_id: string
           created_at: string | null
+          description: string | null
           id: string
+          lesson_type: string
           order_number: number | null
+          resource_links: NonNullable<Json>
+          status: string
           title: string
+          updated_at: string
           video_url: string | null
         }
         ComputedFields: never
         Insert: {
           content?: string | null
-          course_id?: string | null
+          course_id: string
           created_at?: string | null
+          description?: string | null
           id?: string
+          lesson_type?: string
           order_number?: number | null
+          resource_links?: NonNullable<Json>
+          status?: string
           title: string
+          updated_at?: string
           video_url?: string | null
         }
         Update: {
           content?: string | null
-          course_id?: string | null
+          course_id?: string
           created_at?: string | null
+          description?: string | null
           id?: string
+          lesson_type?: string
           order_number?: number | null
+          resource_links?: NonNullable<Json>
+          status?: string
           title?: string
+          updated_at?: string
           video_url?: string | null
         }
         Relationships: [
@@ -150,34 +205,60 @@ export type Database = {
       }
       payments: {
         Row: {
+          admin_note: string | null
+          amount: number
           course_id: string | null
           created_at: string | null
+          currency: string
           full_name: string | null
           id: string
+          payment_method: string
           reference: string | null
-          status: string | null
-          user_id: string | null
+          status: string
+          user_id: string
+          verified_at: string | null
+          verified_by: string | null
         }
         ComputedFields: never
         Insert: {
+          admin_note?: string | null
+          amount?: number
           course_id?: string | null
           created_at?: string | null
+          currency?: string
           full_name?: string | null
           id?: string
+          payment_method?: string
           reference?: string | null
-          status?: string | null
-          user_id?: string | null
+          status?: string
+          user_id: string
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
+          admin_note?: string | null
+          amount?: number
           course_id?: string | null
           created_at?: string | null
+          currency?: string
           full_name?: string | null
           id?: string
+          payment_method?: string
           reference?: string | null
-          status?: string | null
-          user_id?: string | null
+          status?: string
+          user_id?: string
+          verified_at?: string | null
+          verified_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "payments_course_id_courses_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -185,7 +266,8 @@ export type Database = {
           email: string | null
           full_name: string
           id: string
-          role: string | null
+          role: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -193,14 +275,16 @@ export type Database = {
           email?: string | null
           full_name: string
           id?: string
-          role?: string | null
+          role?: string
+          updated_at?: string
         }
         Update: {
           created_at?: string | null
           email?: string | null
           full_name?: string
           id?: string
-          role?: string | null
+          role?: string
+          updated_at?: string
         }
         Relationships: []
       }
