@@ -234,7 +234,7 @@ export async function createAssessmentQuestionAction(formData: FormData) {
     question_type: questionType,
     options,
     points,
-    order_number,
+    order_number: orderNumber,
   }).select("id").single();
   if (error || !question) redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Question could not be saved. Check its order number."));
   if (questionType === "multiple_choice") {
