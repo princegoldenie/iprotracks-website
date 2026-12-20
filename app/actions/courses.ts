@@ -126,3 +126,43 @@ export async function submitCourseAction(formData: FormData) {
 
   redirect("/instructor/courses/" + courseId + "?notice=" + notice("Course submitted for academic review."));
 }
+
+export async function updateLessonAction(formData: FormData) {
+  const { supabase } = await requireCourseAuthor();
+  const courseId = String(formData.get("courseId") ?? "");
+  const lessonId = String(formData.get("lessonId") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const content = String(formData.get("content") ?? "").trim();
+  const orderNumber = Number(formData.get("orderNumber") ?? 0);
+  const lessonType = String(formData.get("lessonType") ?? "text");
+  const videoUrl = String(formData.get("videoUrl") ?? "").trim();
+
+  if (!uuidPattern.test(courseId) || !uuidPattern.test(lessonId)) redirect("/instructor");
+  if (title.length < 2 || title.length > 160 || description.length > 1000 || content.length > 50000) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Check the lesson title and text lengths."));
+  }
+  if (!Number.isInteger(orderNumber) || orderNumber < 1 || orderNumber > 1000 || !["text", "video"].includes(lessonType)) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Check the lesson order and type."));
+  }
+  if (lessonType === "video" && !/^https:\/\//i.test(videoUrl)) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("A video lesson needs a secure https link."));
+  }
+
+  const { data, error } = await supabase.from("lessons").update({
+    title,
+    description: description || null,
+    content: content || null,
+    order_number: orderNumber,
+    lesson_type: lessonType,
+    video_url: lessonType === "video" ? videoUrl : null,
+    status: "draft",
+    updated_at: new Date().toISOString(),
+  }).eq("id", lessonId).eq("course_id", courseId).select("id").maybeSingle();
+
+  if (error || !data) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Lesson could not be updated. Confirm the course is editable."));
+  }
+
+  redirect("/instructor/courses/" + courseId + "?notice=" + notice("Lesson updated and returned to draft review."));
+}
