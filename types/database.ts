@@ -548,6 +548,14 @@ export type Database = {
         Args: { target_payment_id: string }
         Returns: string
       }
+      grade_assessment_attempt: {
+        Args: {
+          grade_feedback: string
+          grade_score: number
+          target_attempt_id: string
+        }
+        Returns: string
+      }
       submit_assessment_attempt: {
         Args: { attempt_answers: Json; target_assessment_id: string }
         Returns: string
