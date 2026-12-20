@@ -174,6 +174,9 @@ export type Database = {
           lesson_type: string
           order_number: number | null
           resource_links: NonNullable<Json>
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: string
           title: string
           updated_at: string
@@ -189,6 +192,9 @@ export type Database = {
           lesson_type?: string
           order_number?: number | null
           resource_links?: NonNullable<Json>
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -203,6 +209,9 @@ export type Database = {
           lesson_type?: string
           order_number?: number | null
           resource_links?: NonNullable<Json>
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           title?: string
           updated_at?: string
