@@ -1,0 +1,1 @@
+alter table public.profiles drop constraint if exists profiles_role_allowed_check;
