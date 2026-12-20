@@ -24,8 +24,9 @@ export default async function CourseReviewPage({ params, searchParams }: Props) 
     .eq("id", courseId).maybeSingle();
   if (!course) notFound();
 
+  const {data:modules}=await supabase.from("course_modules").select("id,title,description,order_number").eq("course_id",courseId).order("order_number",{ascending:true});
   const { data: lessons } = await supabase.from("lessons")
-    .select("id,title,description,content,order_number,status,lesson_type,video_url,review_notes,reviewed_at")
+    .select("id,module_id,title,description,content,order_number,status,lesson_type,video_url,review_notes,reviewed_at")
     .eq("course_id", courseId).order("order_number", { ascending: true });
   const {data:assessments}=await supabase.from("assessments").select("id,title,description,assessment_type,status,passing_score,attempts_allowed,review_notes").eq("course_id",courseId).order("created_at",{ascending:true});
   const assessmentIds=(assessments||[]).map((assessment)=>assessment.id);
@@ -46,6 +47,7 @@ export default async function CourseReviewPage({ params, searchParams }: Props) 
         <Link className="back-link" href="/admin">← Back to academic admin studio</Link>
         <div className="instructor-hero admin-review-hero"><div><div className="eyebrow eyebrow-dark">COURSE AND LESSON REVIEW</div><h1>{course.title}</h1><p>{course.description||"No course description provided."}</p><div className="course-detail-meta">{course.category&&<span>{course.category}</span>}{course.level&&<span>{course.level}</span>}{course.duration_hours&&<span>{course.duration_hours} hours</span>}<span>{course.price===0?"Free":`${course.currency||"NGN"} ${Number(course.price).toLocaleString("en-NG")}`}</span></div></div><span className={"status-pill status-"+course.status}>{course.status.replace("_"," ")}</span></div>
         {objectives.length > 0 && <section className="authoring-panel objective-review-panel"><div className="panel-eyebrow">LEARNING OBJECTIVES</div><h2>Course outcomes</h2><ul className="objective-list">{objectives.map((item, index) => <li key={index}><span>✓</span>{item}</li>)}</ul></section>}
+        {modules?.length>0&&<section className="authoring-panel admin-course-modules"><div className="panel-eyebrow">COURSE STRUCTURE</div><h2>Learning modules <span className="lesson-count">{modules.length}</span></h2><div className="admin-module-review-list">{modules.map((module)=>{const moduleLessons=(lessons||[]).filter((lesson)=>lesson.module_id===module.id);return <article key={module.id}><div><span className="lesson-order">{String(module.order_number).padStart(2,"0")}</span><strong>{module.title}</strong><small>{module.description||"No module description provided."}</small></div><span className="status-pill status-draft">{moduleLessons.length} LESSON(S)</span><ol>{moduleLessons.map((lesson)=><li key={lesson.id}>{lesson.title} <span className={"status-pill status-"+lesson.status}>{lesson.status}</span></li>)}</ol></article>})}</div></section>}
         {messages.error&&<div className="auth-alert error" role="alert">{messages.error}</div>}
         {messages.notice&&<div className="auth-alert" role="status">{messages.notice}</div>}
         {course.review_notes&&<div className="review-note-panel"><strong>Latest review note</strong><p>{course.review_notes}</p></div>}
