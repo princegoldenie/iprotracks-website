@@ -125,7 +125,7 @@ export async function returnLessonForRevisionAction(formData: FormData) {
   if (error || !data) redirect("/admin/courses/" + courseId + "?error=" + message("This lesson could not be returned for revision."));
 
   const { data: course } = await supabase.from("courses").select("status").eq("id", courseId).maybeSingle();
-  if (course && ["approved", "published"].includes(course.status)) {
+  if (course && ["submitted", "approved", "published"].includes(course.status)) {
     const { error: courseError } = await supabase.from("courses")
       .update({ status: "draft", review_notes: reviewNotes, reviewed_by: user.id, reviewed_at: reviewedAt })
       .eq("id", courseId).eq("status", course.status);
