@@ -66,6 +66,10 @@ export async function publishCourseAction(formData: FormData) {
 
   const { data: lessons, error: lessonError } = await supabase.from("lessons")
     .select("id,status").eq("course_id", courseId);
+  const { data: assessments, error: assessmentsError } = await supabase.from("assessments").select("id,status").eq("course_id",courseId);
+  if (assessmentsError || (assessments||[]).some((assessment)=>!["approved","published"].includes(assessment.status))) {
+    redirect("/admin/courses/" + courseId + "?error=" + message("Submit all course assessments for review and receive approval before publishing the course. Draft or submitted assessments are still pending academic review."));
+  }
   if (lessonError || !lessons?.length || lessons.some((lesson) => !["approved", "published"].includes(lesson.status))) {
     redirect("/admin/courses/" + courseId + "?error=" + message("Publish is blocked until at least one lesson exists and every lesson is approved."));
   }
