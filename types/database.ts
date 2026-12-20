@@ -216,6 +216,73 @@ export type Database = {
           },
         ]
       }
+      course_certificates: {
+        Row: {
+          certificate_code: string
+          course_id: string
+          course_title: string
+          enrollment_id: string
+          holder_name: string
+          id: string
+          issued_at: string
+          issued_by: string | null
+          metadata: NonNullable<Json>
+          revocation_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_code: string
+          course_id: string
+          course_title: string
+          enrollment_id: string
+          holder_name: string
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          metadata?: NonNullable<Json>
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          certificate_code?: string
+          course_id?: string
+          course_title?: string
+          enrollment_id?: string
+          holder_name?: string
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          metadata?: NonNullable<Json>
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_certificates_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_certificates_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           category: string | null
@@ -555,6 +622,14 @@ export type Database = {
           target_attempt_id: string
         }
         Returns: string
+      }
+      issue_course_certificate: {
+        Args: { target_course_id: string }
+        Returns: string
+      }
+      revoke_course_certificate: {
+        Args: { revocation_note: string; target_certificate_id: string }
+        Returns: boolean
       }
       submit_assessment_attempt: {
         Args: { attempt_answers: Json; target_assessment_id: string }
