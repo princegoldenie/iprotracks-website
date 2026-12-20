@@ -20,7 +20,7 @@ export default async function AssessmentEditorPage({params,searchParams}:Props){
  const ids=(questions||[]).map((question)=>question.id);const {data:answerKeys}=ids.length?await supabase.from("assessment_answer_keys").select("question_id,correct_answer,explanation").in("question_id",ids):{data:[]};
  const keyMap=new Map((answerKeys||[]).map((key)=>[key.question_id,key]));
  const nextOrder=Math.max(0,...(questions||[]).map((q)=>q.order_number||0))+1;
- const canAuthor=assessment.status==="draft"&&(staffRoles.includes(profile.role)||course.status==="draft");
+ const canAuthor=assessment.status==="draft"&&(staffRoles.includes(profile.role)||["draft","published"].includes(course.status));
  const {data:attempts}=await supabase.from("assessment_attempts").select("id,user_id,attempt_number,answers,status,submitted_at").eq("assessment_id",assessmentId).eq("status","submitted").order("submitted_at",{ascending:true});
  const learnerIds=Array.from(new Set((attempts||[]).map((attempt)=>attempt.user_id)));
  const {data:learners}=learnerIds.length?await supabase.from("profiles").select("id,full_name,email").in("id",learnerIds):{data:[]};
