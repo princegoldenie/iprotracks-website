@@ -1,0 +1,34 @@
+"use server";
+
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+
+const message=(value:string)=>encodeURIComponent(value.slice(0,180));
+const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function submitAssessmentAction(formData:FormData){
+ const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
+ const assessmentId=String(formData.get("assessmentId")??"");if(!uuidPattern.test(assessmentId))redirect("/dashboard");
+ const {data:assessment}=await supabase.from("assessments").select("id,course_id,assessment_type,status,attempts_allowed").eq("id",assessmentId).eq("status","published").maybeSingle();
+ if(!assessment)redirect("/dashboard");
+ const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();
+ if(!enrollment||enrollment.status!=="active")redirect("/learning/"+assessment.course_id);
+ const {data:questions,error:questionsError}=await supabase.from("assessment_questions").select("id,question_type,options").eq("assessment_id",assessmentId).order("order_number",{ascending:true});
+ if(questionsError||!questions?.length)redirect("/assessment/"+assessmentId+"?error="+message("Assessment questions could not be loaded."));
+ const answers:Record<string,string>={};
+ for(const question of questions){
+  const value=String(formData.get("question_"+question.id)??"").trim();
+  if(!value||value.length>5000)redirect("/assessment/"+assessmentId+"?error="+message("Please answer every question. Answers must be 5,000 characters or less."));
+  if(question.question_type==="multiple_choice"){
+   const options=Array.isArray(question.options)?question.options.filter((option):option is string=>typeof option==="string"):[];
+   if(!options.includes(value))redirect("/assessment/"+assessmentId+"?error="+message("A selected choice is not valid for its question."));
+  }
+  answers[question.id]=value;
+ }
+ const {data:attemptId,error:submitError}=await supabase.rpc("submit_assessment_attempt",{target_assessment_id:assessmentId,attempt_answers:answers});
+ if(submitError||!attemptId)redirect("/assessment/"+assessmentId+"?error="+message(submitError?.message||"Submission failed. Please try again."));
+ const {data:attempt}=await supabase.from("assessment_attempts").select("score,status").eq("id",attemptId).maybeSingle();
+ if(attempt?.status==="passed")redirect("/learning/"+assessment.course_id+"?notice="+message("Assessment passed! Your result has been recorded."));
+ if(attempt?.status==="failed")redirect("/assessment/"+assessmentId+"?notice="+message("Your quiz was submitted and scored. You can review your result and try again if attempts remain."));
+ redirect("/assessment/"+assessmentId+"?notice="+message("Your assessment has been submitted and is awaiting academic grading."));
+}
