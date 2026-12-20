@@ -147,7 +147,7 @@ Generate 3-5 modules, each with 2-4 lessons, and one or two assessments containi
 }
 
 export async function saveAiCourseDraftAction(formData:FormData){
- const {supabase,user,role}=await requireCourseCreator();
+ const {supabase,user}=await requireCourseCreator();
  const raw=String(formData.get("draftJson")??"");
  if(raw.length<20||raw.length>250000)redirect("/instructor/ai-course-creator?error="+message("Draft JSON is empty or exceeds the size limit."));
  let parsed:unknown;try{parsed=JSON.parse(raw);}catch{redirect("/instructor/ai-course-creator?error="+message("Draft JSON is not valid. Correct it in the editor and try again."));}
