@@ -8,7 +8,7 @@ The modernization branch of IPPN Global Academy's iProTracks learning platform.
 - Responsive custom UI with IPPN brown / gold / cream identity
 
 ## Local setup
-1. Install Node.js 20.9 or later (Node 22 LTS recommended).
+1. Install Node.js 24.x (the project runtime pinned on Vercel).
 2. Copy `.env.example` to `.env.local`.
 3. Add the Supabase project URL and publishable key from the Supabase Connect panel.
 4. Install dependencies: `npm install`.
