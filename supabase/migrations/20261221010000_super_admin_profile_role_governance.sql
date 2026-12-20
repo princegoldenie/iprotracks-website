@@ -1,8 +1,4 @@
 -- Super-admin role governance for existing profiles, with self-demotion protection.
-alter table public.profiles
-  add constraint profiles_role_allowed_check
-  check (role in ('student','instructor','academic_admin','admin','super_admin'));
-
 drop policy if exists profiles_update_own_name on public.profiles;
 create policy profiles_update_own_or_super_admin on public.profiles
 for update to authenticated
