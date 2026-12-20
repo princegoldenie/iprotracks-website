@@ -113,22 +113,60 @@ export async function createLessonAction(formData: FormData) {
 }
 
 export async function submitCourseAction(formData: FormData) {
-  const { supabase } = await requireCourseAuthor();
+  const { supabase, user, role } = await requireCourseAuthor();
   const courseId = String(formData.get("courseId") ?? "");
   if (!uuidPattern.test(courseId)) redirect("/instructor");
 
-  const { data, error } = await supabase
-    .from("courses")
-    .update({ status: "submitted" })
-    .eq("id", courseId)
-    .select("id")
-    .maybeSingle();
-
-  if (error || !data) {
-    redirect("/instructor/courses/" + courseId + "?error=" + notice("This course could not be submitted. Ensure it is your draft and try again."));
+  const { data: course } = await supabase.from("courses")
+    .select("id,status,instructor_id,description,learning_objectives")
+    .eq("id",courseId).maybeSingle();
+  if (!course || course.status !== "draft" || (role === "instructor" && course.instructor_id !== user.id)) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Only your editable draft course can be submitted."));
+  }
+  if ((course.description || "").trim().length < 50) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Add a meaningful course description (at least 50 characters) before submission."));
+  }
+  const outcomes = Array.isArray(course.learning_objectives) ? course.learning_objectives.filter((item)=>typeof item==="string"&&item.trim().length>=3) : [];
+  if (outcomes.length < 3) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Add at least three measurable learning outcomes before submission."));
   }
 
-  redirect("/instructor/courses/" + courseId + "?notice=" + notice("Course submitted for academic review."));
+  const { data: modules } = await supabase.from("course_modules").select("id").eq("course_id",courseId);
+  if (!modules?.length) redirect("/instructor/courses/" + courseId + "?error=" + notice("Organize the course into at least one learning module before submission."));
+  const { data: lessons } = await supabase.from("lessons").select("id,module_id,lesson_type,content,video_url").eq("course_id",courseId);
+  if (!lessons?.length) redirect("/instructor/courses/" + courseId + "?error=" + notice("Add at least one lesson before submission."));
+  if (lessons.some((lesson)=>!lesson.module_id || !modules.some((module)=>module.id===lesson.module_id))) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Assign every lesson to a course module before submission."));
+  }
+  if (lessons.some((lesson)=>lesson.lesson_type==="text"&&(lesson.content||"").trim().length<50 || lesson.lesson_type==="video"&&!(lesson.video_url||"").startsWith("https://"))) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("Complete each text lesson with substantive content and provide a secure video URL for video lessons."));
+  }
+
+  const { data: assessments } = await supabase.from("assessments").select("id,status,assessment_type").eq("course_id",courseId);
+  if (!assessments?.length) redirect("/instructor/courses/" + courseId + "?error=" + notice("Create at least one quiz or practical project and submit it for academic review before submitting the course."));
+  if (assessments.some((assessment)=>!["approved","published"].includes(assessment.status))) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("All course assessments must be approved by academic staff before the course can be submitted."));
+  }
+  const assessmentIds=assessments.map((assessment)=>assessment.id);
+  const {data:questions}=await supabase.from("assessment_questions").select("id,question_type").in("assessment_id",assessmentIds);
+  if(!questions?.length)redirect("/instructor/courses/"+courseId+"?error="+notice("The course assessments must contain at least one question."));
+  const mcqIds=questions.filter((question)=>question.question_type==="multiple_choice").map((question)=>question.id);
+  if(mcqIds.length){
+    const {data:keys}=await supabase.from("assessment_answer_keys").select("question_id,correct_answer").in("question_id",mcqIds);
+    const keyed=new Set((keys||[]).filter((key)=>key.correct_answer!==null).map((key)=>key.question_id));
+    if(mcqIds.some((id)=>!keyed.has(id)))redirect("/instructor/courses/"+courseId+"?error="+notice("Every multiple-choice assessment question must have a complete answer key."));
+  }
+
+  const { data, error } = await supabase.from("courses")
+    .update({ status: "submitted", updated_at: new Date().toISOString() })
+    .eq("id", courseId).eq("status","draft")
+    .select("id").maybeSingle();
+
+  if (error || !data) {
+    redirect("/instructor/courses/" + courseId + "?error=" + notice("This course could not be submitted. Confirm that it is still a draft and try again."));
+  }
+
+  redirect("/instructor/courses/" + courseId + "?notice=" + notice("Course submitted for academic review. The course, lessons, modules, and approved assessments are now frozen."));
 }
 
 export async function updateLessonAction(formData: FormData) {
