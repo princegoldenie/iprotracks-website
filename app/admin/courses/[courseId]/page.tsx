@@ -42,6 +42,7 @@ export default async function CourseReviewPage({ params, searchParams }: Props) 
       <section className="instructor-content">
         <Link className="back-link" href="/admin">← Back to academic admin studio</Link>
         <div className="instructor-hero admin-review-hero"><div><div className="eyebrow eyebrow-dark">COURSE AND LESSON REVIEW</div><h1>{course.title}</h1><p>{course.description||"No course description provided."}</p><div className="course-detail-meta">{course.category&&<span>{course.category}</span>}{course.level&&<span>{course.level}</span>}{course.duration_hours&&<span>{course.duration_hours} hours</span>}<span>{course.price===0?"Free":`${course.currency||"NGN"} ${Number(course.price).toLocaleString("en-NG")}`}</span></div></div><span className={"status-pill status-"+course.status}>{course.status.replace("_"," ")}</span></div>
+        {objectives.length > 0 && <section className="authoring-panel objective-review-panel"><div className="panel-eyebrow">LEARNING OBJECTIVES</div><h2>Course outcomes</h2><ul className="objective-list">{objectives.map((item, index) => <li key={index}><span>✓</span>{item}</li>)}</ul></section>}
         {messages.error&&<div className="auth-alert error" role="alert">{messages.error}</div>}
         {messages.notice&&<div className="auth-alert" role="status">{messages.notice}</div>}
         {course.review_notes&&<div className="review-note-panel"><strong>Latest review note</strong><p>{course.review_notes}</p></div>}
