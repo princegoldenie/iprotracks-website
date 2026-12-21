@@ -24,7 +24,7 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
     <main className="workspace instructor-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>Instructor studio</small></span></Link>
-        <div className="workspace-header-actions"><Link className="header-cta" href="/instructor/ai-course-creator">iCourse Creator ✦</Link><Link className="header-cta" href="/dashboard">Learner workspace</Link><Link className="header-cta" href="/profile">My profile ↗</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
+        <div className="workspace-header-actions">{["instructional_designer", "academic_admin", "admin", "super_admin"].includes(profile.role) && <Link className="header-cta" href="/instructor/ai-course-creator">iCourse Creator ✦</Link>}<Link className="header-cta" href="/dashboard">Learner workspace</Link><Link className="header-cta" href="/profile">My profile ↗</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
       </header>
       <section className="instructor-content">
         <div className="instructor-hero"><div><div className="eyebrow eyebrow-dark">IPROTRACKS · COURSE AUTHORING</div><h1>Course authoring studio</h1><p>Create practical courses, organize lessons, and submit your content for academic review. Publishing is reserved for authorized academic staff.</p></div><span className="instructor-role">{profile.role.replace("_", " ").toUpperCase()}</span></div>
