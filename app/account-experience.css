@@ -38,3 +38,23 @@ html[data-ip-theme="dark"] .settings-account dd,html[data-ip-theme="dark"] .faq-
 html[data-ip-theme="dark"] .settings-control select{background:#211b16;color:#f4eadc;border-color:#554332}
 html[data-ip-theme="dark"] .faq-item p,html[data-ip-theme="dark"] .settings-device p{color:#c8b9a7}
 @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.workspace-header-actions{flex-wrap:wrap;justify-content:flex-end;gap:8px}.workspace-header-actions .header-cta{font-size:10px;padding:9px 10px}}
+
+.workspace-mobile-menu{display:none;position:relative}
+.workspace-mobile-menu summary{list-style:none;display:flex;align-items:center;gap:5px;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:7px;color:#493628;font-size:11px}
+.workspace-mobile-menu summary::-webkit-details-marker{display:none}
+.workspace-mobile-menu summary span{width:13px;height:1.5px;background:#493628;display:block}
+.workspace-mobile-menu summary b{font-weight:600;margin-left:4px}
+.workspace-mobile-menu nav{position:absolute;z-index:30;right:0;top:calc(100% + 8px);width:min(280px,86vw);padding:10px;background:#fffdf8;border:1px solid var(--line);border-radius:9px;box-shadow:0 18px 42px rgba(33,21,15,.16);display:grid;gap:3px}
+.workspace-mobile-menu nav a,.workspace-mobile-menu nav button{display:block;width:100%;text-align:left;padding:12px;border:0;border-radius:6px;background:transparent;color:#554333;font:500 12px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.workspace-mobile-menu nav a:hover,.workspace-mobile-menu nav button:hover{background:#f6efe3}
+.workspace-mobile-menu nav form{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+html[data-ip-theme="dark"] .workspace-mobile-menu summary{color:#f4eadc;border-color:#554332}
+html[data-ip-theme="dark"] .workspace-mobile-menu summary span{background:#f4eadc}
+html[data-ip-theme="dark"] .workspace-mobile-menu nav{background:#29221b;border-color:#554332}
+html[data-ip-theme="dark"] .workspace-mobile-menu nav a,html[data-ip-theme="dark"] .workspace-mobile-menu nav button{color:#f4eadc}
+@media(max-width:760px){.workspace-header-actions{display:none!important}.workspace-mobile-menu{display:block}.workspace-header{gap:12px}.workspace-header .brand{min-width:0}}
+
+.profile-identity{display:flex;align-items:center;gap:18px}
+.profile-avatar{width:66px;height:66px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#4a2b1c,#b4874c);color:#fff8ec;font:600 21px "Playfair Display",serif;box-shadow:0 8px 20px rgba(63,39,24,.16)}
+.profile-avatar-note{font-size:11px;line-height:1.7;color:#8a7968;margin-top:14px}
+@media(max-width:600px){.profile-identity{align-items:flex-start;gap:13px}.profile-avatar{width:52px;height:52px;font-size:17px}}
