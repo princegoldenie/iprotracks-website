@@ -26,9 +26,14 @@ export default function SettingsPanel({ name, email, role }: { name: string; ema
     if (!ready) return;
     document.documentElement.dataset.ipFont = prefs.font;
     document.documentElement.dataset.ipSize = prefs.size;
-    const root = document.documentElement;\n    const applyTheme = () => { root.dataset.ipTheme = prefs.theme === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : prefs.theme; };\n    applyTheme();\n    const media = window.matchMedia("(prefers-color-scheme: dark)");\n    media.addEventListener("change", applyTheme);
+    const root = document.documentElement;
+    const applyTheme = () => { root.dataset.ipTheme = prefs.theme === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : prefs.theme; };
+    applyTheme();
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", applyTheme);
     try { localStorage.setItem("iprotracks-preferences", JSON.stringify(prefs)); } catch { /* Preferences remain active for this visit. */ }
-      return () => media.removeEventListener("change", applyTheme);\n  }, [prefs, ready]);
+    return () => media.removeEventListener("change", applyTheme);
+  }, [prefs, ready]);
   const update = (key: keyof Preferences, value: string) => setPrefs(current => ({ ...current, [key]: value }));
   return <div className="settings-grid">
     <section className="authoring-panel"><div className="panel-eyebrow">DISPLAY & ACCESSIBILITY</div><h2>Appearance</h2><p className="panel-description">These preferences are saved in this browser and apply to your iProTracks experience on this device.</p>
