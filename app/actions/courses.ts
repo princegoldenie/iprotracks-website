@@ -319,7 +319,7 @@ export async function updateCourseAction(formData: FormData) {
   }
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!course || (role==="instructor" && (course.instructor_id!==user.id || course.status!=="draft"))) {
+  if (!course || (!["academic_admin", "admin", "super_admin"].includes(role) && (course.instructor_id!==user.id || course.status!=="draft"))) {
     redirect("/instructor");
   }
 
@@ -346,7 +346,7 @@ export async function submitAssessmentForReviewAction(formData: FormData) {
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
   const { data: assessment } = await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
-  if (!course || !assessment || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!course || !assessment || assessment.status !== "draft" || (!["academic_admin", "admin", "super_admin"].includes(role) && (course.instructor_id !== user.id || course.status !== "draft"))) {
     redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Assessment is not editable or you do not have authoring access."));
   }
 
@@ -373,7 +373,7 @@ export async function createCourseModuleAction(formData: FormData) {
   if(!uuidPattern.test(courseId))redirect("/instructor");
   if(title.length<2||title.length>180||description.length>2000||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>500)redirect("/instructor/courses/"+courseId+"?error="+notice("Check module title, description, and order number."));
   const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if(!course||(role==="instructor"&&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
+  if(!course||(!["academic_admin", "admin", "super_admin"].includes(role) &&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
   const {error}=await supabase.from("course_modules").insert({course_id:courseId,title,description:description||null,order_number:orderNumber});
   if(error)redirect("/instructor/courses/"+courseId+"?error="+notice("Module could not be saved. Check the module order number."));
   redirect("/instructor/courses/"+courseId+"?notice="+notice("Course module saved."));
@@ -386,7 +386,7 @@ export async function updateCourseModuleAction(formData: FormData) {
   if(!uuidPattern.test(courseId)||!uuidPattern.test(moduleId))redirect("/instructor");
   if(title.length<2||title.length>180||description.length>2000||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>500)redirect("/instructor/courses/"+courseId+"?error="+notice("Check module title, description, and order number."));
   const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if(!course||(role==="instructor"&&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
+  if(!course||(!["academic_admin", "admin", "super_admin"].includes(role) &&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
   const {data,error}=await supabase.from("course_modules").update({title,description:description||null,order_number:orderNumber,updated_at:new Date().toISOString()}).eq("id",moduleId).eq("course_id",courseId).select("id").maybeSingle();
   if(error||!data)redirect("/instructor/courses/"+courseId+"?error="+notice("Module could not be updated."));
   redirect("/instructor/courses/"+courseId+"?notice="+notice("Module details updated."));
