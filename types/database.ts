@@ -191,6 +191,7 @@ export type Database = {
           description?: string | null
           id?: string
           lesson_id?: string | null
+          module_id?: string | null
           passing_score?: number
           published_at?: string | null
           published_by?: string | null
