@@ -16,7 +16,7 @@ export default async function DashboardPage() {
   const canFinance = Boolean(profile && ["admin", "super_admin"].includes(profile.role));
   const canInstructor = Boolean(profile && staffRoles.includes(profile.role));
 
-  const { data: enrollments } = await supabase.from("enrollments")
+  const { data: enrollments, error: enrollmentsError } = await supabase.from("enrollments")
     .select("id,status,progress,updated_at,courses(id,title,description,category,level,duration_hours,status)")
     .eq("user_id", user.id).order("updated_at", { ascending: false });
   const learning = (enrollments || []).filter((entry) => entry.status === "active" || entry.status === "completed");
@@ -24,14 +24,14 @@ export default async function DashboardPage() {
     const course = entry.courses as unknown as { id: string } | null;
     return course?.id;
   }).filter((id): id is string => Boolean(id));
-  const { data: courseModules } = activeCourseIds.length
+  const { data: courseModules, error: courseModulesError } = activeCourseIds.length
     ? await supabase.from("course_modules")
         .select("id,course_id,order_number")
         .in("course_id", activeCourseIds)
         .order("order_number", { ascending: true })
     : { data: [] };
   const moduleOrder = new Map((courseModules || []).map((module) => [module.id, module.order_number]));
-  const { data: availableLessons } = activeCourseIds.length
+  const { data: availableLessons, error: availableLessonsError } = activeCourseIds.length
     ? await supabase.from("lessons")
         .select("id,course_id,module_id,title,order_number,status")
         .in("course_id", activeCourseIds)
@@ -44,7 +44,7 @@ export default async function DashboardPage() {
     (a.order_number ?? 0) - (b.order_number ?? 0)
   );
   const availableLessonIds = orderedAvailableLessons.map((lesson) => lesson.id);
-  const { data: completedLessonRows } = availableLessonIds.length
+  const { data: completedLessonRows, error: completedLessonRowsError } = availableLessonIds.length
     ? await supabase.from("lesson_progress")
         .select("lesson_id,completed")
         .eq("user_id", user.id)
@@ -59,7 +59,7 @@ export default async function DashboardPage() {
       nextLessonByCourse.set(lesson.course_id, { id: lesson.id, title: lesson.title });
     }
   }
-  const { data: learnerAssessments } = activeCourseIds.length
+  const { data: learnerAssessments, error: learnerAssessmentsError } = activeCourseIds.length
     ? await supabase.from("assessments")
         .select("id,course_id,title,assessment_type,module_id,passing_score,attempts_allowed")
         .in("course_id", activeCourseIds)
@@ -67,7 +67,7 @@ export default async function DashboardPage() {
         .order("created_at", { ascending: true })
     : { data: [] };
   const learnerAssessmentIds = (learnerAssessments || []).map((assessment) => assessment.id);
-  const { data: learnerAttempts } = learnerAssessmentIds.length
+  const { data: learnerAttempts, error: learnerAttemptsError } = learnerAssessmentIds.length
     ? await supabase.from("assessment_attempts")
         .select("id,assessment_id,status,score,feedback,attempt_number,submitted_at")
         .eq("user_id", user.id)
@@ -78,10 +78,10 @@ export default async function DashboardPage() {
     (learnerAttempts || []).some((attempt) => attempt.assessment_id === assessment.id && attempt.status === "submitted")
   ).length;
   const pending = (enrollments || []).filter((entry) => entry.status === "pending");
-  const { data: payments } = await supabase.from("payments")
+  const { data: payments, error: paymentsError } = await supabase.from("payments")
     .select("id,status,amount,currency,created_at,courses(title)")
     .eq("user_id", user.id).eq("status", "pending").order("created_at", { ascending: false });
-  const {data:certificates}=await supabase.from("course_certificates").select("id,certificate_code,course_title,issued_at,status,revocation_reason").eq("user_id",user.id).order("issued_at",{ascending:false});
+  const {data:certificates,error:certificatesError}=await supabase.from("course_certificates").select("id,certificate_code,course_title,issued_at,status,revocation_reason").eq("user_id",user.id).order("issued_at",{ascending:false});
 
   return (
     <main className="workspace learner-workspace">
@@ -91,7 +91,7 @@ export default async function DashboardPage() {
       </header>
       <section className="workspace-content">
         <div className="eyebrow eyebrow-dark">LEARNER WORKSPACE</div>
-        <h1>Welcome, {name}.</h1>
+        <h1>Welcome, {name}.</h1>{[enrollmentsError,courseModulesError,availableLessonsError,completedLessonRowsError,learnerAssessmentsError,learnerAttemptsError,paymentsError,certificatesError].some(Boolean)&&<div className="auth-alert error" role="alert">Some workspace information could not be loaded. Please refresh. Progress and academic results shown here may be incomplete until the data is available.</div>}
         <p className="workspace-intro">Your learning journey, enrolled courses, and progress — all in one place.</p>
         <div className="learner-summary-grid"><article><span>ACTIVE LEARNING</span><strong>{learning.filter((entry)=>entry.status==="active").length}</strong></article><article><span>COMPLETED TRACKS</span><strong>{learning.filter((entry)=>entry.status==="completed").length}</strong></article><article><span>ASSESSMENTS AWAITING GRADING</span><strong>{pendingAssessmentCount}</strong></article><article><span>PAYMENTS PENDING</span><strong>{payments?.length||0}</strong></article></div>
         <section className="learner-section"><div className="learner-section-heading"><div><div className="panel-eyebrow">MY LEARNING</div><h2>Continue your tracks</h2></div><Link href="/courses">Explore catalog</Link></div>
