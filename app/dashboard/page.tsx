@@ -39,8 +39,9 @@ export default async function DashboardPage() {
         .order("order_number", { ascending: true })
     : { data: [] };
   const orderedAvailableLessons = [...(availableLessons || [])].sort((a, b) =>
-    (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0) ||
-    a.order_number - b.order_number
+    (a.module_id ? moduleOrder.get(a.module_id) ?? 0 : 0) -
+    (b.module_id ? moduleOrder.get(b.module_id) ?? 0 : 0) ||
+    (a.order_number ?? 0) - (b.order_number ?? 0)
   );
   const availableLessonIds = orderedAvailableLessons.map((lesson) => lesson.id);
   const { data: completedLessonRows } = availableLessonIds.length
