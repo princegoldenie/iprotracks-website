@@ -183,3 +183,5 @@ h1 em,h2 em { color: #9b6e36; font-weight: 500; }
 .assessment-library-row{display:flex;align-items:center;gap:12px}
 .assessment-library-row>.authoring-course-item{flex:1;min-width:0}
 .assessment-library-row .inline-delete-form{flex:0 0 auto}
+
+.icon-action svg{display:block;flex:0 0 auto}
