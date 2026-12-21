@@ -39,14 +39,14 @@ export async function markLessonCompleteAction(formData: FormData) {
       const { data: priorProgress, error: priorProgressError } = priorLessonIds.length
         ? await supabase.from("lesson_progress").select("lesson_id,completed").eq("user_id", user.id).in("lesson_id", priorLessonIds)
         : { data: [] };
-      const lessonsComplete = priorLessonIds.length > 0 && !priorProgressError && priorLessonIds.every((id) => (priorProgress || []).some((row) => row.lesson_id === id && row.completed));
+      const lessonsComplete = !priorProgressError && priorLessonIds.every((id) => (priorProgress || []).some((row) => row.lesson_id === id && row.completed));
       const { data: priorAssessments } = await supabase.from("assessments").select("id")
         .eq("course_id", courseId).eq("status", "published").in("module_id", priorModuleIds);
       const priorAssessmentIds = (priorAssessments || []).map((item) => item.id);
       const { data: priorAttempts, error: priorAttemptsError } = priorAssessmentIds.length
         ? await supabase.from("assessment_attempts").select("assessment_id,status").eq("user_id", user.id).in("assessment_id", priorAssessmentIds)
         : { data: [] };
-      const assessmentsPassed = priorAssessmentIds.length > 0 && !priorAttemptsError && priorAssessmentIds.every((id) => (priorAttempts || []).some((row) => row.assessment_id === id && row.status === "passed"));
+      const assessmentsPassed = !priorAttemptsError && priorAssessmentIds.every((id) => (priorAttempts || []).some((row) => row.assessment_id === id && row.status === "passed"));
       if (!lessonsComplete || !assessmentsPassed) redirect("/learning/" + courseId + "?error=" + message("Complete all lessons and pass every published assessment in earlier modules before unlocking this module."));
     }
   }
