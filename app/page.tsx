@@ -93,7 +93,7 @@ export default function HomePage() {
         <div><div className="eyebrow">LEARNING THAT FITS YOUR NEXT STEP</div><h2>Start with what is<br /><em>available today.</em></h2><p>Explore current Core Courses and Short Courses. Future academic programmes and practical vocational training will be introduced as they are ready.</p></div>
         <div className="catalogue-options">
           <Link href="/courses" className="catalogue-option"><span className="catalogue-option-icon">01</span><span><strong>Core Courses</strong><small>Structured, career-focused learning tracks</small></span><b aria-hidden="true">Explore</b></Link>
-          <Link href="/courses" className="catalogue-option"><span className="catalogue-option-icon">02</span><span><strong>Short Courses</strong><small>Focused skills for personal and professional growth</small></span><b>↗</b></Link>
+          <Link href="/courses" className="catalogue-option"><span className="catalogue-option-icon">02</span><span><strong>Short Courses</strong><small>Focused skills for personal and professional growth</small></span><b>Explore</b></Link>
           <div className="catalogue-option coming-soon"><span className="catalogue-option-icon">03</span><span><strong>Future Academic Programmes</strong><small>Expanded learning pathways</small></span><small className="coming-label">COMING SOON</small></div>
           <div className="catalogue-option coming-soon"><span className="catalogue-option-icon">04</span><span><strong>Practical Vocational Training</strong><small>Blended and hands-on skills training</small></span><small className="coming-label">COMING SOON</small></div>
         </div>
