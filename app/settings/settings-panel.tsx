@@ -14,7 +14,7 @@ export default function SettingsPanel({ name, email, role }: { name: string; ema
   useEffect(() => {
     try {
       const saved = localStorage.getItem("iprotracks-preferences");
-      if (saved) setPrefs({ ...defaults, ...JSON.parse(saved) });
+      if (saved) { const parsed = JSON.parse(saved) as Partial<Preferences>; setPrefs({ font: ["sans","serif","system"].includes(parsed.font || "") ? parsed.font! : defaults.font, size: ["small","normal","large","larger"].includes(parsed.size || "") ? parsed.size! : defaults.size, theme: ["light","dark","system"].includes(parsed.theme || "") ? parsed.theme! : defaults.theme }); }
     } catch { /* Use safe defaults when browser storage is unavailable. */ }
     const ua = navigator.userAgent;
     const platform = /iPhone|iPad|iPod/i.test(ua) ? "Apple mobile device" : /Android/i.test(ua) ? "Android device" : /Windows/i.test(ua) ? "Windows computer" : /Macintosh|Mac OS/i.test(ua) ? "Mac computer" : /Linux/i.test(ua) ? "Linux computer" : "This browser";
@@ -26,9 +26,9 @@ export default function SettingsPanel({ name, email, role }: { name: string; ema
     if (!ready) return;
     document.documentElement.dataset.ipFont = prefs.font;
     document.documentElement.dataset.ipSize = prefs.size;
-    document.documentElement.dataset.ipTheme = prefs.theme;
+    const root = document.documentElement;\n    const applyTheme = () => { root.dataset.ipTheme = prefs.theme === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : prefs.theme; };\n    applyTheme();\n    const media = window.matchMedia("(prefers-color-scheme: dark)");\n    media.addEventListener("change", applyTheme);
     try { localStorage.setItem("iprotracks-preferences", JSON.stringify(prefs)); } catch { /* Preferences remain active for this visit. */ }
-  }, [prefs, ready]);
+      return () => media.removeEventListener("change", applyTheme);\n  }, [prefs, ready]);
   const update = (key: keyof Preferences, value: string) => setPrefs(current => ({ ...current, [key]: value }));
   return <div className="settings-grid">
     <section className="authoring-panel"><div className="panel-eyebrow">DISPLAY & ACCESSIBILITY</div><h2>Appearance</h2><p className="panel-description">These preferences are saved in this browser and apply to your iProTracks experience on this device.</p>
