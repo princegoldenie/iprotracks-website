@@ -221,7 +221,9 @@ export async function createAssessmentAction(formData: FormData) {
   const assessmentType = String(formData.get("assessmentType") ?? "quiz");
   const passingScore = Number(formData.get("passingScore") ?? 70);
   const attemptsAllowed = Number(formData.get("attemptsAllowed") ?? 3);
-  if (!uuidPattern.test(courseId)) redirect("/instructor");
+  const moduleIdRaw = String(formData.get("moduleId") ?? "").trim();
+  const moduleId = moduleIdRaw && moduleIdRaw !== "final" ? moduleIdRaw : null;
+  if (!uuidPattern.test(courseId) || (moduleId && !uuidPattern.test(moduleId))) redirect("/instructor");
   if (title.length < 3 || title.length > 180 || description.length > 3000 || !["quiz","project"].includes(assessmentType)) {
     redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("Check the assessment title, description, and type."));
   }
@@ -234,8 +236,11 @@ export async function createAssessmentAction(formData: FormData) {
     redirect("/instructor");
   }
 
+  if (moduleId) { const {data:module}=await supabase.from("course_modules").select("id").eq("id",moduleId).eq("course_id",courseId).maybeSingle(); if(!module) redirect("/instructor/courses/"+courseId+"/assessments?error="+notice("Select a module belonging to this course.")); }
+
   const { data: assessment, error } = await supabase.from("assessments").insert({
     course_id: courseId,
+    module_id: moduleId,
     assessment_type: assessmentType,
     title,
     description: description || null,
@@ -303,13 +308,15 @@ export async function updateAssessmentAction(formData: FormData) {
   const assessmentType=String(formData.get("assessmentType")??"quiz");
   const passingScore=Number(formData.get("passingScore")??70);
   const attemptsAllowed=Number(formData.get("attemptsAllowed")??3);
-  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId))redirect("/instructor");
+  const moduleIdRaw=String(formData.get("moduleId")??"").trim();const moduleId=moduleIdRaw&&moduleIdRaw!=="final"?moduleIdRaw:null;
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||(moduleId&&!uuidPattern.test(moduleId)))redirect("/instructor");
   const target="/instructor/courses/"+courseId+"/assessments/"+assessmentId;
   if(title.length<3||title.length>180||description.length>3000||!["quiz","project"].includes(assessmentType)||!Number.isInteger(passingScore)||passingScore<0||passingScore>100||!Number.isInteger(attemptsAllowed)||attemptsAllowed<1||attemptsAllowed>10)redirect(target+"?error="+notice("Check the title, description, assessment type, passing score, and attempts."));
   const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
   const {data:assessment}=await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
   if(!course||!assessment||assessment.status!=="draft"||(!["academic_admin","admin","super_admin"].includes(role)&&(course.instructor_id!==user.id||!["draft","published"].includes(course.status))))redirect(target+"?error="+notice("Only an editable draft assessment can be changed."));
-  const {data,error}=await supabase.from("assessments").update({title,description:description||null,assessment_type:assessmentType,passing_score:passingScore,attempts_allowed:attemptsAllowed,updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("status","draft").select("id").maybeSingle();
+  if(moduleId){const {data:module}=await supabase.from("course_modules").select("id").eq("id",moduleId).eq("course_id",courseId).maybeSingle();if(!module)redirect(target+"?error="+notice("Select a module belonging to this course."));}
+  const {data,error}=await supabase.from("assessments").update({title,description:description||null,assessment_type:assessmentType,module_id:moduleId,passing_score:passingScore,attempts_allowed:attemptsAllowed,updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("status","draft").select("id").maybeSingle();
   if(error||!data)redirect(target+"?error="+notice("Assessment could not be updated."));
   redirect(target+"?notice="+notice("Assessment details updated."));
 }
