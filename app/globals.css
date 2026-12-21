@@ -170,3 +170,16 @@ h1 em,h2 em { color: #9b6e36; font-weight: 500; }
 .button-danger:hover{background:#fff1ef}
 .button-danger:focus-visible{outline:3px solid rgba(164,59,53,.25);outline-offset:2px}
 @media(max-width:600px){.assessment-library-row{align-items:stretch;flex-direction:column}.assessment-library-row .inline-delete-form{justify-content:flex-start}.assessment-library-row .button-danger{width:100%}}
+
+
+/* Assessment authoring: independent edit/delete controls */
+.assessment-question-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.assessment-question-tools .lesson-edit-details{margin:0}
+.assessment-question-tools .lesson-edit-details>summary{display:inline-flex;align-items:center;gap:7px;cursor:pointer;list-style:none}
+.assessment-question-tools .lesson-edit-details>summary::-webkit-details-marker{display:none}
+.icon-action{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:6px 10px;border:1px solid var(--border,#ded7cc);border-radius:9px;background:#fff;color:#4b3828;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none}
+.icon-action-danger{border-color:#e7c9c5;color:#a12d25;background:#fffafa}
+.inline-delete-form{display:inline-flex;align-items:center;margin:0}
+.assessment-library-row{display:flex;align-items:center;gap:12px}
+.assessment-library-row>.authoring-course-item{flex:1;min-width:0}
+.assessment-library-row .inline-delete-form{flex:0 0 auto}
