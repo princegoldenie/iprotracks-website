@@ -24,14 +24,25 @@ export default async function DashboardPage() {
     const course = entry.courses as unknown as { id: string } | null;
     return course?.id;
   }).filter((id): id is string => Boolean(id));
+  const { data: courseModules } = activeCourseIds.length
+    ? await supabase.from("course_modules")
+        .select("id,course_id,order_number")
+        .in("course_id", activeCourseIds)
+        .order("order_number", { ascending: true })
+    : { data: [] };
+  const moduleOrder = new Map((courseModules || []).map((module) => [module.id, module.order_number]));
   const { data: availableLessons } = activeCourseIds.length
     ? await supabase.from("lessons")
-        .select("id,course_id,title,order_number,status")
+        .select("id,course_id,module_id,title,order_number,status")
         .in("course_id", activeCourseIds)
         .in("status", ["approved", "published"])
         .order("order_number", { ascending: true })
     : { data: [] };
-  const availableLessonIds = (availableLessons || []).map((lesson) => lesson.id);
+  const orderedAvailableLessons = [...(availableLessons || [])].sort((a, b) =>
+    (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0) ||
+    a.order_number - b.order_number
+  );
+  const availableLessonIds = orderedAvailableLessons.map((lesson) => lesson.id);
   const { data: completedLessonRows } = availableLessonIds.length
     ? await supabase.from("lesson_progress")
         .select("lesson_id,completed")
@@ -42,7 +53,7 @@ export default async function DashboardPage() {
     (completedLessonRows || []).filter((row) => row.completed).map((row) => row.lesson_id)
   );
   const nextLessonByCourse = new Map<string, { id: string; title: string }>();
-  for (const lesson of availableLessons || []) {
+  for (const lesson of orderedAvailableLessons) {
     if (!completedLessonIds.has(lesson.id) && !nextLessonByCourse.has(lesson.course_id)) {
       nextLessonByCourse.set(lesson.course_id, { id: lesson.id, title: lesson.title });
     }
