@@ -12,7 +12,7 @@ export type AiAssessmentDraft={title:string;description:string;assessment_type:"
 export type AiCourseDraft={title:string;description:string;category:string;level:string;duration_hours:number;learning_objectives:string[];modules:AiModuleDraft[];assessments:AiAssessmentDraft[]};
 type GenerateResult={ok:true;draft:AiCourseDraft}|{ok:false;error:string};
 
-const staffRoles=["academic_admin","admin","super_admin"];
+const creatorRoles=["instructional_designer","academic_admin","admin","super_admin"];
 const message=(value:string)=>encodeURIComponent(value.slice(0,180));
 const MAX_SOURCE_FILE_BYTES=5*1024*1024;
 async function extractUploadedSpecification(file:File):Promise<string>{
@@ -32,7 +32,7 @@ async function extractUploadedSpecification(file:File):Promise<string>{
 async function requireCourseCreator(){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(!profile||!["instructor",...staffRoles].includes(profile.role))redirect("/dashboard");
+ if(!profile||!creatorRoles.includes(profile.role))redirect("/dashboard");
  return {supabase,user,role:profile.role};
 }
 
