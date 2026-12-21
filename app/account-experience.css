@@ -192,3 +192,19 @@ html[data-ip-theme="dark"] .learner-section-heading h2{color:#f4eadc}
 [data-ip-theme="dark"] .catalog-search,[data-ip-theme="dark"] .catalog-filter select{background:#211b17;border-color:#514236;color:#f4e9d8}
 [data-ip-theme="dark"] .catalog-search input{color:#f4e9d8}
 @media(max-width:600px){.catalog-tools{align-items:stretch}.catalog-search{min-width:100%;max-width:none}.catalog-filter{flex:1}.catalog-filter select{width:100%}.catalog-results{margin-left:0;align-self:center}}
+
+
+/* Lesson viewer progress and navigation hierarchy */
+.lesson-progress-overview{max-width:680px;margin:24px 0 0;padding:16px 18px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.08)}
+.lesson-progress-overview>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lesson-progress-overview>div:first-child span{font-size:9px;font-weight:800;letter-spacing:.13em;color:#bda27c}
+.lesson-progress-overview>div:first-child strong{font-size:18px;color:#f0d29d}
+.lesson-progress-track{height:5px;margin:11px 0 8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.lesson-progress-track span{display:block;height:100%;border-radius:99px;background:#c79a52;transition:width .25s ease}
+.lesson-progress-overview>small{font-size:10px;color:#d8cbbb}
+.lesson-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lesson-navigation-position{width:100%;font-size:9px;font-weight:800;letter-spacing:.12em;color:#9b805e}
+.lesson-navigation a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 14px;border:1px solid #ddcfbb;border-radius:7px;color:#563b25;background:#fffdf8;text-decoration:none;font-size:11px;font-weight:700}
+.lesson-navigation a:hover{border-color:#b4874c;background:#f7f0e5}
+html[data-ip-theme="dark"] .lesson-navigation a{background:#211b16;border-color:#554332;color:#f4eadc}
+@media(max-width:600px){.lesson-progress-overview{padding:13px}.lesson-navigation{display:grid;grid-template-columns:1fr 1fr}.lesson-navigation-position{grid-column:1/-1}.lesson-navigation a{width:100%;text-align:center;padding:10px 8px}}
