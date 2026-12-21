@@ -21,10 +21,10 @@ function getSiteBaseUrl() {
   return process.env.NODE_ENV === "production" ? "" : "http://localhost:3000";
 }
 
-function authCallbackUrl(nextPath: "/dashboard" | "/reset-password") {
+function authConfirmUrl(nextPath: "/dashboard" | "/reset-password") {
   const base = getSiteBaseUrl();
   if (!base) throw new Error("The public site URL is not configured for authentication emails.");
-  return base + "/auth/callback?next=" + encodeURIComponent(nextPath);
+  return base + "/auth/confirm?next=" + encodeURIComponent(nextPath);
 }
 
 export async function loginAction(formData: FormData) {
@@ -59,7 +59,7 @@ export async function signupAction(formData: FormData) {
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: authCallbackUrl("/dashboard"),
+      emailRedirectTo: authConfirmUrl("/dashboard"),
     },
   });
 
@@ -80,7 +80,7 @@ export async function requestPasswordResetAction(formData: FormData) {
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: authCallbackUrl("/reset-password"),
+    redirectTo: authConfirmUrl("/reset-password"),
   });
   if (error) redirect("/forgot-password?error=" + message("We could not send the reset link. Check the email and try again."));
   redirect("/forgot-password?notice=" + message("If an account exists for this email, a password-reset link has been sent."));
