@@ -208,3 +208,20 @@ html[data-ip-theme="dark"] .learner-section-heading h2{color:#f4eadc}
 .lesson-navigation a:hover{border-color:#b4874c;background:#f7f0e5}
 html[data-ip-theme="dark"] .lesson-navigation a{background:#211b16;border-color:#554332;color:#f4eadc}
 @media(max-width:600px){.lesson-progress-overview{padding:13px}.lesson-navigation{display:grid;grid-template-columns:1fr 1fr}.lesson-navigation-position{grid-column:1/-1}.lesson-navigation a{width:100%;text-align:center;padding:10px 8px}}
+
+
+/* Lesson outline: visible completion and current position */
+.lesson-mini-nav li a{display:flex;align-items:center;gap:10px;padding:10px 9px;border-radius:7px;text-decoration:none;color:inherit;min-width:0}
+.lesson-mini-nav-marker{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#f1ece4;color:#826b4d;font-size:9px;font-weight:800}
+.lesson-mini-nav-title{min-width:0;flex:1;font-size:11px;line-height:1.45}
+.lesson-mini-nav li.completed .lesson-mini-nav-marker{background:#e3eee4;color:#326c46}
+.lesson-mini-nav li.current a{background:#f5eee3;outline:1px solid #d8c3a2}
+.lesson-mini-nav li.current .lesson-mini-nav-marker{background:#4b2c1d;color:#fff8ec}
+.lesson-mini-nav-current{font-size:8px;letter-spacing:.08em;font-weight:800;color:#9b713b}
+html[data-ip-theme="dark"] .lesson-mini-nav li a{color:#f4eadc}
+html[data-ip-theme="dark"] .lesson-mini-nav-marker{background:#3a3026;color:#e6d2b4}
+html[data-ip-theme="dark"] .lesson-mini-nav li.completed .lesson-mini-nav-marker{background:#24412f;color:#a9d5b3}
+html[data-ip-theme="dark"] .lesson-mini-nav li.current a{background:#35291e;outline-color:#80613b}
+html[data-ip-theme="dark"] .lesson-mini-nav li.current .lesson-mini-nav-marker{background:#c79a52;color:#24180f}
+@media(max-width:760px){.lesson-viewer-layout{grid-template-columns:1fr}.lesson-viewer-aside{order:2}.lesson-mini-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}.lesson-mini-nav li{min-width:0}.lesson-mini-nav li a{align-items:flex-start;padding:9px 6px}.lesson-mini-nav-title{overflow-wrap:anywhere}.lesson-mini-nav-current{display:none}}
+@media(max-width:420px){.lesson-mini-nav{grid-template-columns:1fr}}
