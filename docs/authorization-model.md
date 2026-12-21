@@ -37,3 +37,34 @@ Status: implementation specification for the modernization branch. This document
 - Test account invitation, password setup, session, and role persistence in Preview.
 - Confirm all changes are committed to this feature branch and CI passes before merging to the modernization branch.
 - Do not merge to `main` or deploy Production until Preview acceptance and security checks pass.
+
+
+## North Star and implementation audit (2026-12-21)
+
+### Product North Star
+
+iProTracks is the **IPPN Professional Learning Hub**: a practical, intelligent, outcome-driven learning platform where knowledge becomes competence, competence creates opportunity, and learning contributes to impact. It is a standalone LMS for the current phase, architected for later integration with the wider IPPN ecosystem. It is not the institutional IPPN website, a generic course-selling storefront, or an AI generator presented as the product itself.
+
+The primary learner journey is: discover a course → enrol → learn through structured lessons → complete assessments and practical projects → demonstrate competence → earn a verifiable certificate. Authoring, AI assistance, academic review, learner support, and administration exist to make that journey reliable.
+
+### Verified repository/database findings
+
+- The existing LMS foundation includes course catalogue and authoring, course modules and lessons, enrolment/payment review, learner progress, assessments and grading, certificates and verification, and administrative workflows.
+- The current iCourse Creator page and server action still authorize `instructor`, `academic_admin`, `admin`, and `super_admin`. This does not match the agreed rule that instructor access is not automatic.
+- The live `public.profiles` role check currently permits only `student`, `instructor`, `academic_admin`, `admin`, and `super_admin`. The `instructional_designer` role is not yet provisioned in the database.
+- Public signup writes only user-supplied full-name metadata; it does not accept a role field. New profiles should continue to default to `student` through the database provisioning flow.
+- The owner account `ippnglobalacademy@gmail.com` was not found in `auth.users` during this audit. No invitation or account provisioning has been completed.
+
+### Required implementation order
+
+1. Add `instructional_designer` to the database role constraint and generated role types, without granting it academic approval or publication authority.
+2. Update every relevant RLS policy for course, module, lesson, assessment, question, and answer-key authoring so an instructional designer can work on their own drafts while review/publishing permissions remain with academic staff.
+3. Update all server actions and route/page guards. iCourse Creator must allow instructional designers, academic admins, admins, and super admins; it must deny students and ordinary instructors on both page loads and direct server-action calls.
+4. Update the admin member-role selector and authoring workspace navigation; rename the user-facing tool consistently to **iCourse Creator**.
+5. Test role-by-role access, direct URL attempts, server-action attempts, draft ownership, academic review separation, and signup role defaults in Preview.
+6. Provision the initial Super Admin only through a trusted Auth invitation flow, then verify both the Auth user and matching `profiles.role` before treating setup as complete.
+7. Keep Production unchanged until the Preview release gates pass and the owner explicitly approves release.
+
+### Scope discipline
+
+Do not prioritize unrelated ecosystem modules, social/community features, or extra AI features ahead of the core learner journey, course quality, role security, assessment integrity, and verifiable certification. AI-generated material must remain editable draft content and must never bypass academic review.
