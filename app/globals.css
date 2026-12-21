@@ -187,3 +187,22 @@ h1 em,h2 em { color: #9b6e36; font-weight: 500; }
 .icon-action svg{display:block;flex:0 0 auto}
 
 .module-assessment-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;margin-top:12px;border-top:1px solid var(--border,#e8e0d6)}.module-assessment-summary>div{display:grid;gap:4px}.module-assessment-summary small{color:#6b6258;font-size:13px}
+
+/* IPPN catalogue pathways */
+.catalog-pathway-heading{display:flex;align-items:end;justify-content:space-between;gap:28px;margin:0 0 24px}
+.catalog-pathway-heading h2{font-family:"Playfair Display",serif;font-size:clamp(30px,3.4vw,42px);font-weight:500;letter-spacing:-.03em;margin:12px 0 0}
+.catalog-pathway-heading>p{max-width:370px;color:#817366;font-size:13px;line-height:1.8;margin:0 0 4px}
+.catalog-pathway-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.catalog-pathway-card{position:relative;min-height:260px;padding:22px 20px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.catalog-pathway-card h3{font:600 22px/1.2 "Playfair Display",serif;margin:27px 0 11px}
+.catalog-pathway-card>p{font-size:12px;line-height:1.8;color:#817366;margin:0}
+.catalog-pathway-number{font:600 25px "Playfair Display",serif;color:#b48a4c}
+.catalog-pathway-status{display:inline-block;margin-top:14px;padding:6px 8px;border-radius:4px;background:#f2e8d7;color:#76542b;font-size:9px;font-weight:700;letter-spacing:.12em}
+.catalog-pathway-upcoming{background:linear-gradient(145deg,#fffdf8,#f5efe4);border-style:dashed}
+.catalog-pathway-upcoming .catalog-pathway-status{background:#eee8df;color:#786b5d}
+.catalog-pathway-note{display:block;margin-top:20px;color:#8b6737;font-size:10px;font-weight:700}
+.catalog-pathway-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.catalog-pathway-tags span{padding:5px 7px;border-radius:4px;background:#eee8df;color:#756555;font-size:9px}
+.catalog-available-section{padding-top:12px}
+@media(max-width:1050px){.catalog-pathway-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.catalog-pathway-heading{align-items:start;flex-direction:column;gap:10px}.catalog-pathway-grid{grid-template-columns:1fr}.catalog-pathway-card{min-height:220px}.catalog-available-section{padding-top:0}}
