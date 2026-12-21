@@ -42,3 +42,14 @@
  .catalogue-option small{line-height:1.5}
  .coming-label{font-size:7px!important;padding:5px 6px}
 }
+
+/* Brand tagline typewriter treatment */
+.hero-tagline{max-width:100%;font-family:"Inter",sans-serif!important;font-size:clamp(28px,3.25vw,46px)!important;font-weight:800!important;line-height:1.18!important;letter-spacing:-.045em!important}
+.typewriter-tagline{display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;vertical-align:bottom;animation:tagline-type 3.2s steps(39,end) .25s both}
+.typewriter-tagline::after{content:"";display:inline-block;height:.9em;border-right:2px solid #a17b45;margin-left:3px;vertical-align:-.08em;animation:tagline-caret .8s step-end infinite}
+@keyframes tagline-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tagline-caret{50%{opacity:0}}
+@media(max-width:600px){.hero-tagline{font-size:clamp(22px,6.3vw,32px)!important;letter-spacing:-.04em!important}.typewriter-tagline{white-space:normal;animation:tagline-type-mobile 3.2s steps(39,end) .25s both}}
+@keyframes tagline-type-mobile{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){.typewriter-tagline{animation:none;clip-path:none}.typewriter-tagline::after{animation:none;opacity:0}}
+.catalogue-option>b{font-size:10px;letter-spacing:.04em;font-weight:700;text-transform:uppercase}
