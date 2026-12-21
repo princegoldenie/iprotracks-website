@@ -30,7 +30,7 @@ export default async function DashboardPage() {
     <main className="workspace learner-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>iProTracks workspace</small></span></Link>
-        <div className="workspace-header-actions"><Link className="header-cta" href="/profile">My profile ↗</Link>{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio ↗</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin ↗</Link>}{canFinance&&<Link className="header-cta" href="/admin/payments">Finance ↗</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
+        <div className="workspace-header-actions"><Link className="header-cta" href="/dashboard">My learning</Link><Link className="header-cta" href="/profile">My profile ↗</Link><Link className="header-cta" href="/settings">Settings</Link><Link className="header-cta" href="/help">Help centre</Link>{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio ↗</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin ↗</Link>}{canFinance&&<Link className="header-cta" href="/admin/payments">Finance ↗</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
       </header>
       <section className="workspace-content">
         <div className="eyebrow eyebrow-dark">LEARNER WORKSPACE</div>
