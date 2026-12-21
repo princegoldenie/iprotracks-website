@@ -142,11 +142,14 @@ export async function submitCourseAction(formData: FormData) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Complete each text lesson with substantive content and provide a secure video URL for video lessons."));
   }
 
-  const { data: assessments } = await supabase.from("assessments").select("id,status,assessment_type").eq("course_id",courseId);
+  const { data: assessments } = await supabase.from("assessments").select("id,status,assessment_type,module_id").eq("course_id",courseId);
   if (!assessments?.length) redirect("/instructor/courses/" + courseId + "?error=" + notice("Create at least one quiz or practical project and submit it for academic review before submitting the course."));
   if (assessments.some((assessment)=>!["approved","published"].includes(assessment.status))) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("All course assessments must be approved by academic staff before the course can be submitted."));
   }
+  const missingModuleAssessment=modules.find((module)=>!assessments.some((assessment)=>assessment.module_id===module.id&&assessment.assessment_type==="quiz")||!assessments.some((assessment)=>assessment.module_id===module.id&&assessment.assessment_type==="project"));
+  if(missingModuleAssessment)redirect("/instructor/courses/"+courseId+"?error="+notice("Each module needs its own approved quiz and practical project before course submission."));
+  if(!assessments.some((assessment)=>assessment.module_id===null&&assessment.assessment_type==="project"))redirect("/instructor/courses/"+courseId+"?error="+notice("Add an approved final course project (leave its module assignment set to Final course assessment)."));
   const assessmentIds=assessments.map((assessment)=>assessment.id);
   const {data:questions}=await supabase.from("assessment_questions").select("id,question_type").in("assessment_id",assessmentIds);
   if(!questions?.length)redirect("/instructor/courses/"+courseId+"?error="+notice("The course assessments must contain at least one question."));
