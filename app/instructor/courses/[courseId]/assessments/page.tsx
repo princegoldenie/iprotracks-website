@@ -11,7 +11,7 @@ const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[
 export default async function AssessmentsWorkspacePage({params,searchParams}:Props){
  const {courseId}=await params;const messages=await searchParams;if(!uuidPattern.test(courseId))redirect("/instructor");
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();if(!profile||!["instructor",...staffRoles].includes(profile.role))redirect("/dashboard");
+ const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();if(!profile||!["instructor","instructional_designer",...staffRoles].includes(profile.role))redirect("/dashboard");
  const {data:course}=await supabase.from("courses").select("id,title,status,instructor_id").eq("id",courseId).maybeSingle();if(!course)redirect("/instructor");
  if(!staffRoles.includes(profile.role)&&course.instructor_id!==user.id)redirect("/instructor");
  const {data:assessments}=await supabase.from("assessments").select("id,title,assessment_type,status,passing_score,attempts_allowed,updated_at").eq("course_id",courseId).order("created_at",{ascending:false});
