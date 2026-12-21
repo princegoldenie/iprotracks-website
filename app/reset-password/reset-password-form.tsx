@@ -15,7 +15,7 @@ export default function ResetPasswordForm(){
   try{const client=getSupabaseClient();const {data}=client.auth.onAuthStateChange((event,session)=>{
    if((event==="PASSWORD_RECOVERY"||event==="INITIAL_SESSION")&&session){setReady(true);setError("");}
    else if(event==="INITIAL_SESSION"&&!session){setError("This recovery link is invalid or expired. Request a new password-reset link.");}
-  });subscription=data.subscription;}catch{setError("Supabase browser configuration is missing. Please contact the academy administrator.");}
+  });subscription=data.subscription;}catch{queueMicrotask(()=>setError("Supabase browser configuration is missing. Please contact the academy administrator."));}
   return ()=>subscription?.unsubscribe();
  },[]);
  async function submit(event:React.FormEvent<HTMLFormElement>){
