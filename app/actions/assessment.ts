@@ -13,6 +13,9 @@ export async function submitAssessmentAction(formData:FormData){
  if(!assessment)redirect("/dashboard");
  const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();
  if(!enrollment||!["active","completed"].includes(enrollment.status))redirect("/learning/"+assessment.course_id);
+ const {data:pendingAttempt,error:pendingAttemptError}=await supabase.from("assessment_attempts").select("id").eq("assessment_id",assessmentId).eq("user_id",user.id).eq("status","submitted").limit(1).maybeSingle();
+ if(pendingAttemptError)redirect("/assessment/"+assessmentId+"?error="+message("Your previous submission status could not be verified. Please try again."));
+ if(pendingAttempt)redirect("/assessment/"+assessmentId+"?notice="+message("Your previous submission is awaiting academic grading. You can continue after the result is released."));
  if(assessment.module_id){
   const {data:modules,error:modulesError}=await supabase.from("course_modules").select("id,order_number").eq("course_id",assessment.course_id).order("order_number",{ascending:true});
   const currentModuleIndex=(modules||[]).findIndex((item)=>item.id===assessment.module_id);
