@@ -68,3 +68,24 @@ The primary learner journey is: discover a course → enrol → learn through st
 ### Scope discipline
 
 Do not prioritize unrelated ecosystem modules, social/community features, or extra AI features ahead of the core learner journey, course quality, role security, assessment integrity, and verifiable certification. AI-generated material must remain editable draft content and must never bypass academic review.
+
+
+## Implementation status on feature branch (2026-12-21)
+
+The following changes are committed on `feature/iprotracks-rbac-north-star` and are pending Preview validation:
+
+- The iCourse Creator page and both server actions now permit only `instructional_designer`, `academic_admin`, `admin`, and `super_admin`. Ordinary instructors and students are denied even when they call the server actions directly.
+- The instructor studio no longer displays the iCourse Creator link to ordinary instructors. Instructional Designers and academic/platform administrators retain the entry point.
+- Instructional Designers are included in course authoring routes and actions. They can only manage courses where their own profile ID is the course author; academic administrators and platform administrators retain their existing broader oversight.
+- The Super Admin member-role list and server-side role allowlist now include `instructional_designer`.
+- A database migration adds the role to the profile constraint, extends existing instructor-owned RLS authoring policies for courses/modules/lessons/assessments/questions/answer keys, and protects course/lesson review audit metadata from author edits.
+
+Important: the migration is committed but has **not** been applied to the shared Supabase project. It must be applied to an isolated Preview database and tested before any live database change. The application changes alone do not activate the new role until the migration is applied.
+
+### Outstanding release gates
+
+- Run lint, TypeScript, production build, and role-based security tests.
+- Apply the migration only to an isolated Preview database; do not use the shared production database as a test environment.
+- Verify student and ordinary instructor denial for direct URL and server-action calls; verify Instructional Designer ownership boundaries; verify Academic Admin review/publish permissions remain separate.
+- Provision and verify the initial Super Admin through a trusted Auth invitation flow.
+- Do not merge to the production branch or deploy Production without explicit owner approval.
