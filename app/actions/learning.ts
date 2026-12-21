@@ -25,9 +25,19 @@ export async function markLessonCompleteAction(formData: FormData) {
   if (!lesson) redirect("/learning/" + courseId + "?error=" + message("This lesson is not available in your enrolled course."));
 
   const { data: lessonDetails } = await supabase.from("lessons")
-    .select("id,module_id").eq("id", lessonId).eq("course_id", courseId)
+    .select("id,module_id,order_number").eq("id", lessonId).eq("course_id", courseId)
     .in("status", ["approved", "published"]).maybeSingle();
   if (lessonDetails?.module_id) {
+    const { data: earlierLessons, error: earlierLessonsError } = await supabase.from("lessons")
+      .select("id").eq("course_id", courseId).eq("module_id", lessonDetails.module_id)
+      .in("status", ["approved", "published"]).lt("order_number", lessonDetails.order_number);
+    const earlierLessonIds = (earlierLessons || []).map((item) => item.id);
+    const { data: earlierProgress, error: earlierProgressError } = earlierLessonIds.length
+      ? await supabase.from("lesson_progress").select("lesson_id,completed").eq("user_id", user.id).in("lesson_id", earlierLessonIds)
+      : { data: [], error: null };
+    if (earlierLessonsError || earlierProgressError || earlierLessonIds.some((id) => !(earlierProgress || []).some((row) => row.lesson_id === id && row.completed))) {
+      redirect("/learning/" + courseId + "?error=" + message("Complete earlier lessons in this module before marking this lesson complete."));
+    }
     const { data: modules } = await supabase.from("course_modules").select("id,order_number")
       .eq("course_id", courseId).order("order_number", { ascending: true });
     const moduleIndex = (modules || []).findIndex((item) => item.id === lessonDetails.module_id);
