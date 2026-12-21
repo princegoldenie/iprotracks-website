@@ -9,10 +9,11 @@ const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[
 export async function submitAssessmentAction(formData:FormData){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
  const assessmentId=String(formData.get("assessmentId")??"");if(!uuidPattern.test(assessmentId))redirect("/dashboard");
- const {data:assessment}=await supabase.from("assessments").select("id,course_id,assessment_type,status,attempts_allowed").eq("id",assessmentId).eq("status","published").maybeSingle();
+ const {data:assessment}=await supabase.from("assessments").select("id,course_id,module_id,assessment_type,status,attempts_allowed").eq("id",assessmentId).eq("status","published").maybeSingle();
  if(!assessment)redirect("/dashboard");
  const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();
  if(!enrollment||!["active","completed"].includes(enrollment.status))redirect("/learning/"+assessment.course_id);
+ if(assessment.module_id){const {data:moduleLessons,error:moduleLessonsError}=await supabase.from("lessons").select("id").eq("course_id",assessment.course_id).eq("module_id",assessment.module_id).in("status",["approved","published"]);if(moduleLessonsError||!moduleLessons?.length)redirect("/learning/"+assessment.course_id+"?error="+message("This module has no available lessons yet."));const lessonIds=moduleLessons.map((lesson)=>lesson.id);const {data:progressRows,error:progressError}=await supabase.from("lesson_progress").select("lesson_id,completed").eq("user_id",user.id).in("lesson_id",lessonIds);if(progressError||lessonIds.some((lessonId)=>!(progressRows||[]).some((row)=>row.lesson_id===lessonId&&row.completed)))redirect("/learning/"+assessment.course_id+"?error="+message("Complete all published lessons in this module before submitting its assessment."));}
  const {data:questions,error:questionsError}=await supabase.from("assessment_questions").select("id,question_type,options").eq("assessment_id",assessmentId).order("order_number",{ascending:true});
  if(questionsError||!questions?.length)redirect("/assessment/"+assessmentId+"?error="+message("Assessment questions could not be loaded."));
  const answers:Record<string,string>={};
