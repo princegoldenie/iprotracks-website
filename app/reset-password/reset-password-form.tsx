@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "@/types/database";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 let supabaseClient:ReturnType<typeof createBrowserClient>|null=null;
 function getSupabaseClient(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;if(!url||!key)throw new Error("Supabase browser configuration is missing.");if(!supabaseClient)supabaseClient=createBrowserClient<Database>(url,key);return supabaseClient;}
@@ -12,7 +13,7 @@ export default function ResetPasswordForm(){
  const router=useRouter();const [ready,setReady]=useState(false);const [error,setError]=useState("");const [loading,setLoading]=useState(false);
  useEffect(()=>{
   let subscription:{unsubscribe:()=>void}|undefined;
-  try{const client=getSupabaseClient();const {data}=client.auth.onAuthStateChange((event,session)=>{
+  try{const client=getSupabaseClient();const {data}=client.auth.onAuthStateChange((event:AuthChangeEvent,session:Session|null)=>{
    if((event==="PASSWORD_RECOVERY"||event==="INITIAL_SESSION")&&session){setReady(true);setError("");}
    else if(event==="INITIAL_SESSION"&&!session){setError("This recovery link is invalid or expired. Request a new password-reset link.");}
   });subscription=data.subscription;}catch{queueMicrotask(()=>setError("Supabase browser configuration is missing. Please contact the academy administrator."));}
