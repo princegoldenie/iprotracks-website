@@ -22,7 +22,7 @@ export async function revokeCertificateAction(formData:FormData){
  if(!uuidPattern.test(certificateId))redirect("/admin/certificates");
  if(revocationNote.length<5||revocationNote.length>2000)redirect("/admin/certificates?error="+message("Provide a clear revocation reason (5–2,000 characters)."));
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(!profile||!["academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ if(!profile||profile.role!=="super_admin")redirect("/dashboard");
  const {data:revoked,error:revokeError}=await supabase.rpc("revoke_course_certificate",{target_certificate_id:certificateId,revocation_note:revocationNote});
  if(revokeError||!revoked)redirect("/admin/certificates?error="+message("Certificate revocation failed. Confirm the certificate is currently issued."));
  redirect("/admin/certificates?notice="+message("Certificate revoked and its verification status updated."));
