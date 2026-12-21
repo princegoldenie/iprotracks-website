@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TypewriterTagline from "./typewriter-tagline";
 
 const pathways = [
   { number: "01", title: "Career-focused tracks", detail: "Build in-demand capabilities through structured, guided learning.", tags: ["Technology", "Business", "Creative skills"] },
@@ -48,13 +49,13 @@ export default function HomePage() {
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-dot" /> IPPN GLOBAL ACADEMY · PRACTICAL LEARNING</div>
-          <h1>Learn with purpose.<br /><em>Grow with impact.</em></h1>
+          <h1 className="hero-tagline"><TypewriterTagline /></h1>
           <p className="hero-lead">Build practical skills through structured learning tracks, guided lessons, module assessments, and real projects. Your next chapter starts with what you learn today.</p>
           <div className="hero-actions">
             <Link className="button-primary" href="/courses">Explore the course catalogue </Link>
             <Link className="button-quiet" href="/signup">Create a learner account </Link>
           </div>
-          <div className="hero-note"><span className="note-line" /><span>Learn anytime, anywhere. Blazing The Trail.</span></div>
+          <div className="hero-note"><span className="note-line" /><span>Blazing The Trail.</span></div>
         </div>
         <div className="hero-art" aria-label="Illustration of a learning journey">
           <div className="orbit orbit-one" /><div className="orbit orbit-two" />
@@ -91,7 +92,7 @@ export default function HomePage() {
       <section className="catalogue-preview">
         <div><div className="eyebrow">LEARNING THAT FITS YOUR NEXT STEP</div><h2>Start with what is<br /><em>available today.</em></h2><p>Explore current Core Courses and Short Courses. Future academic programmes and practical vocational training will be introduced as they are ready.</p></div>
         <div className="catalogue-options">
-          <Link href="/courses" className="catalogue-option"><span className="catalogue-option-icon">01</span><span><strong>Core Courses</strong><small>Structured, career-focused learning tracks</small></span><b>↗</b></Link>
+          <Link href="/courses" className="catalogue-option"><span className="catalogue-option-icon">01</span><span><strong>Core Courses</strong><small>Structured, career-focused learning tracks</small></span><b aria-hidden="true">Explore</b></Link>
           <Link href="/courses" className="catalogue-option"><span className="catalogue-option-icon">02</span><span><strong>Short Courses</strong><small>Focused skills for personal and professional growth</small></span><b>↗</b></Link>
           <div className="catalogue-option coming-soon"><span className="catalogue-option-icon">03</span><span><strong>Future Academic Programmes</strong><small>Expanded learning pathways</small></span><small className="coming-label">COMING SOON</small></div>
           <div className="catalogue-option coming-soon"><span className="catalogue-option-icon">04</span><span><strong>Practical Vocational Training</strong><small>Blended and hands-on skills training</small></span><small className="coming-label">COMING SOON</small></div>
