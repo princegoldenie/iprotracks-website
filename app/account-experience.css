@@ -66,3 +66,23 @@ html[data-ip-theme="dark"] .workspace-mobile-menu nav a,html[data-ip-theme="dark
 .learner-next-lesson strong{font-size:12px;line-height:1.55;color:#3b2a1e}
 html[data-ip-theme="dark"] .learner-next-lesson{background:#30271e;border-color:#b4874c}
 html[data-ip-theme="dark"] .learner-next-lesson strong{color:#f4eadc}
+
+
+/* Learner assessment status and instructor feedback */
+.learner-assessment-dashboard-list{display:grid;gap:12px}
+.learner-assessment-dashboard-card{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:20px;border:1px solid #e9e2d8;border-radius:12px;background:#fff}
+.learner-assessment-dashboard-main{min-width:0;flex:1}
+.learner-assessment-type{font-size:9px;font-weight:800;letter-spacing:.12em;color:#967044}
+.learner-assessment-dashboard-main h3{margin:7px 0 4px;font-size:16px;font-weight:750;color:#29231e}
+.learner-assessment-dashboard-main>p{margin:0 0 7px;color:#6e665d;font-size:12px}
+.learner-assessment-dashboard-main>small{color:#81786e;font-size:11px}
+.learner-assessment-dashboard-status{display:flex;flex-direction:column;align-items:flex-end;gap:12px;white-space:nowrap}
+.learner-feedback-note{margin-top:12px;padding:12px 14px;border-left:3px solid #b4874c;background:#f7f1e7;border-radius:0 8px 8px 0}
+.learner-feedback-note strong{font-size:11px;color:#75562f}
+.learner-feedback-note p{margin:5px 0 0;color:#51483f;font-size:12px;line-height:1.6;white-space:pre-wrap}
+html[data-ip-theme="dark"] .learner-assessment-dashboard-card{background:#211f1c;border-color:#403a32}
+html[data-ip-theme="dark"] .learner-assessment-dashboard-main h3{color:#f5eee5}
+html[data-ip-theme="dark"] .learner-assessment-dashboard-main>p,html[data-ip-theme="dark"] .learner-assessment-dashboard-main>small{color:#b9afa2}
+html[data-ip-theme="dark"] .learner-feedback-note{background:#30271e}
+html[data-ip-theme="dark"] .learner-feedback-note p{color:#eee3d5}
+@media(max-width:640px){.learner-assessment-dashboard-card{flex-direction:column;gap:14px;padding:16px}.learner-assessment-dashboard-status{width:100%;flex-direction:row;align-items:center;justify-content:space-between;white-space:normal}}
