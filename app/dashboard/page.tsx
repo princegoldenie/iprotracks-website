@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logoutAction } from "@/app/actions/auth";
 
-const staffRoles = ["instructor", "academic_admin", "admin", "super_admin"];
+const staffRoles = ["instructor", "instructional_designer", "academic_admin", "admin", "super_admin"];
 
 export default async function DashboardPage() {
   const supabase = await createClient();
