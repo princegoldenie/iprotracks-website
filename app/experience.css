@@ -3,14 +3,14 @@
 .header-signin{font-size:12px;font-weight:700;color:#6b5948}
 .mobile-menu{display:none}
 .learning-journey{padding:88px 8.4vw;background:#f4eee3;display:grid;grid-template-columns:.8fr 1.2fr;gap:8vw;align-items:start}
-.journey-heading h2,.catalogue-preview h2{font:500 clamp(38px,4.5vw,56px)/1.14 "Playfair Display",serif;letter-spacing:-.035em;margin:18px 0}
+.journey-heading h2,.catalogue-preview h2{font:500 clamp(38px,4.5vw,56px)/1.14 "Inter",serif;letter-spacing:-.035em;margin:18px 0}
 .journey-heading h2 em,.catalogue-preview h2 em{color:#9b6e36}
 .journey-heading>p,.catalogue-preview>div>p{max-width:390px;color:#817366;font-size:13px;line-height:1.9}
 .journey-steps{display:grid;gap:0}
 .journey-step{display:grid;grid-template-columns:48px 1fr;gap:18px;padding:22px 0;border-bottom:1px solid rgba(75,44,29,.13)}
 .journey-step:first-child{padding-top:0}
 .journey-step>span{width:38px;height:38px;border:1px solid rgba(161,123,69,.4);border-radius:50%;display:grid;place-items:center;color:#9b6e36;font-size:10px;font-weight:700}
-.journey-step h3{margin:2px 0 7px;font:600 20px "Playfair Display",serif}
+.journey-step h3{margin:2px 0 7px;font:600 20px "Inter",serif}
 .journey-step p{margin:0;color:#817366;font-size:12px;line-height:1.8}
 .catalogue-preview{padding:88px 8.4vw;display:grid;grid-template-columns:.9fr 1.1fr;gap:8vw;align-items:center;background:#fffdf8}
 .catalogue-options{border-top:1px solid var(--line)}
