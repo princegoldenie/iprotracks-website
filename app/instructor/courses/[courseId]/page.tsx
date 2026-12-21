@@ -18,7 +18,7 @@ export default async function InstructorCoursePage({ params, searchParams }: Pro
   if (authError || !user) redirect("/login");
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!profile || !["instructor", ...staffRoles].includes(profile.role)) redirect("/dashboard");
+  if (!profile || !["instructor", "instructional_designer", ...staffRoles].includes(profile.role)) redirect("/dashboard");
 
   const { data: course } = await supabase.from("courses")
     .select("id,title,description,status,category,level,duration_hours,price,currency,instructor_id,review_notes,learning_objectives")
