@@ -179,3 +179,16 @@ html[data-ip-theme="dark"] .assessment-taker-options label{background:#211b16;bo
 html[data-ip-theme="dark"] .assessment-submit-notice{background:#30271e;color:#f4eadc;border-color:#554332}
 html[data-ip-theme="dark"] .workspace-content h1,
 html[data-ip-theme="dark"] .learner-section-heading h2{color:#f4eadc}
+
+/* Course catalogue search and category controls */
+.catalog-tools{display:flex;align-items:center;gap:12px;margin:0 0 22px;flex-wrap:wrap}
+.catalog-search{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;max-width:560px;border:1px solid #e5d9c9;background:#fffdf8;border-radius:9px;padding:0 14px;color:#92744f}
+.catalog-search>span{font-size:22px;line-height:1}
+.catalog-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;padding:13px 0;color:#34251a;font:500 13px Inter,sans-serif}
+.catalog-search input::placeholder{color:#a29484}
+.catalog-filter select{min-height:46px;border:1px solid #e5d9c9;border-radius:9px;background:#fffdf8;color:#4b2c1d;padding:0 32px 0 12px;font:600 12px Inter,sans-serif;max-width:100%}
+.catalog-results{font-size:11px;color:#8a7866;font-weight:600;margin-left:auto}
+.catalog-reset{border:1px solid #d8c5a9;background:#f7efe2;color:#4b2c1d;border-radius:7px;padding:10px 14px;font:600 12px Inter,sans-serif;cursor:pointer}
+[data-ip-theme="dark"] .catalog-search,[data-ip-theme="dark"] .catalog-filter select{background:#211b17;border-color:#514236;color:#f4e9d8}
+[data-ip-theme="dark"] .catalog-search input{color:#f4e9d8}
+@media(max-width:600px){.catalog-tools{align-items:stretch}.catalog-search{min-width:100%;max-width:none}.catalog-filter{flex:1}.catalog-filter select{width:100%}.catalog-results{margin-left:0;align-self:center}}
