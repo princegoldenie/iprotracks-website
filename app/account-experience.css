@@ -5,7 +5,7 @@
 .settings-control label{font-size:12px;font-weight:700;color:#5b4939}
 .settings-control select{width:100%;padding:13px;border:1px solid rgba(75,44,29,.18);border-radius:6px;background:#fffdf9;color:var(--ink);font:13px "DM Sans",sans-serif}
 .settings-preview{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:8px;background:#fbf8f2}
-.settings-preview strong{font:600 18px "Playfair Display",serif}
+.settings-preview strong{font:600 18px "Inter",serif}
 .settings-preview p{font-size:13px;line-height:1.8;color:#6f6256}
 .settings-preview span{font-size:10px;color:#8a755d}
 .settings-reset{display:inline-block;margin-top:17px;border:0;background:transparent;cursor:pointer}
@@ -55,6 +55,6 @@ html[data-ip-theme="dark"] .workspace-mobile-menu nav a,html[data-ip-theme="dark
 @media(max-width:760px){.workspace-header-actions{display:none!important}.workspace-mobile-menu{display:block}.workspace-header{gap:12px}.workspace-header .brand{min-width:0}}
 
 .profile-identity{display:flex;align-items:center;gap:18px}
-.profile-avatar{width:66px;height:66px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#4a2b1c,#b4874c);color:#fff8ec;font:600 21px "Playfair Display",serif;box-shadow:0 8px 20px rgba(63,39,24,.16)}
+.profile-avatar{width:66px;height:66px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#4a2b1c,#b4874c);color:#fff8ec;font:600 21px "Inter",serif;box-shadow:0 8px 20px rgba(63,39,24,.16)}
 .profile-avatar-note{font-size:11px;line-height:1.7;color:#8a7968;margin-top:14px}
 @media(max-width:600px){.profile-identity{align-items:flex-start;gap:13px}.profile-avatar{width:52px;height:52px;font-size:17px}}
