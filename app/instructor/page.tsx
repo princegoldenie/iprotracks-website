@@ -5,7 +5,7 @@ import { logoutAction } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { searchParams: Promise<{ error?: string }> };
-const authorRoles = ["instructor", "academic_admin", "admin", "super_admin"];
+const authorRoles = ["instructor", "instructional_designer", "academic_admin", "admin", "super_admin"];
 
 export default async function InstructorStudioPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -17,17 +17,17 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
   if (!profile || !authorRoles.includes(profile.role)) redirect("/dashboard");
 
   let query = supabase.from("courses").select("id,title,status,category,created_at").order("created_at", { ascending: false });
-  if (profile.role === "instructor") query = query.eq("instructor_id", user.id);
+  if (!["academic_admin", "admin", "super_admin"].includes(profile.role)) query = query.eq("instructor_id", user.id);
   const { data: courses } = await query;
 
   return (
     <main className="workspace instructor-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>Instructor studio</small></span></Link>
-        <div className="workspace-header-actions"><Link className="header-cta" href="/instructor/ai-course-creator">AI Course Creator ✦</Link><Link className="header-cta" href="/dashboard">Learner workspace</Link><Link className="header-cta" href="/profile">My profile ↗</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
+        <div className="workspace-header-actions"><Link className="header-cta" href="/instructor/ai-course-creator">iCourse Creator ✦</Link><Link className="header-cta" href="/dashboard">Learner workspace</Link><Link className="header-cta" href="/profile">My profile ↗</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out ↗</button></form></div>
       </header>
       <section className="instructor-content">
-        <div className="instructor-hero"><div><div className="eyebrow eyebrow-dark">IPROTRACKS · COURSE AUTHORING</div><h1>Instructor studio</h1><p>Create practical courses, organize lessons, and submit your content for academic review. Publishing is reserved for authorized academic staff.</p></div><span className="instructor-role">{profile.role.replace("_", " ").toUpperCase()}</span></div>
+        <div className="instructor-hero"><div><div className="eyebrow eyebrow-dark">IPROTRACKS · COURSE AUTHORING</div><h1>Course authoring studio</h1><p>Create practical courses, organize lessons, and submit your content for academic review. Publishing is reserved for authorized academic staff.</p></div><span className="instructor-role">{profile.role.replace("_", " ").toUpperCase()}</span></div>
         {params.error && <div className="auth-alert error" role="alert">{params.error}</div>}
         <div className="instructor-columns">
           <section className="authoring-panel"><div className="panel-eyebrow">START A NEW TRACK</div><h2>Create a course draft</h2><p className="panel-description">Set the course outline details. You can add lessons next.</p>
