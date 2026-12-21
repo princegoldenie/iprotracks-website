@@ -60,8 +60,11 @@ export async function gradeAssessmentAction(formData:FormData){
  const score=Number(formData.get("score")??-1);const feedback=String(formData.get("feedback")??"").trim();
  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||!uuidPattern.test(attemptId))redirect("/instructor");
  if(!Number.isFinite(score)||score<0||score>100||feedback.length>5000)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+message("Score must be 0–100 and feedback no more than 5,000 characters."));
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(!profile||!["instructor","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(profileError||!profile||!["instructor","instructional_designer","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ const {data:course,error:courseError}=await supabase.from("courses").select("id,instructor_id").eq("id",courseId).maybeSingle();
+ const isAcademicStaff=["academic_admin","admin","super_admin"].includes(profile.role);
+ if(courseError||!course||(!isAcademicStaff&&course.instructor_id!==user.id))redirect("/instructor");
  const {data:attempt,error:attemptLookupError}=await supabase.from("assessment_attempts").select("id,assessment_id,status").eq("id",attemptId).maybeSingle();
  const {data:assessment,error:assessmentLookupError}=attempt?.assessment_id?await supabase.from("assessments").select("id,course_id").eq("id",attempt.assessment_id).maybeSingle():{data:null,error:null};
  if(attemptLookupError||assessmentLookupError||!attempt||!assessment||attempt.assessment_id!==assessmentId||assessment.course_id!==courseId||attempt.status!=="submitted")redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+message("This submitted attempt does not match the selected course and assessment."));
