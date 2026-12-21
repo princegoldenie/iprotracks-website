@@ -29,7 +29,7 @@ export default function HomePage() {
         </nav>
         <div className="header-actions">
           <Link className="header-signin" href="/login">Sign in</Link>
-          <Link className="header-cta" href="/courses">Explore courses <span>↗</span></Link>
+          <Link className="header-cta" href="/courses">Explore courses </Link>
         </div>
         <details className="mobile-menu">
           <summary aria-label="Open navigation menu"><span></span><span></span><span></span></summary>
@@ -39,7 +39,7 @@ export default function HomePage() {
             <Link href="#how-it-works">How it works</Link>
             <Link href="#about">About IPPN</Link>
             <Link href="/login">Sign in</Link>
-            <Link className="mobile-menu-cta" href="/signup">Create learner account ↗</Link>
+            <Link className="mobile-menu-cta" href="/signup">Create learner account</Link>
           </nav>
         </details>
       </header>
@@ -51,8 +51,8 @@ export default function HomePage() {
           <h1>Learn with purpose.<br /><em>Grow with impact.</em></h1>
           <p className="hero-lead">Build practical skills through structured learning tracks, guided lessons, module assessments, and real projects. Your next chapter starts with what you learn today.</p>
           <div className="hero-actions">
-            <Link className="button-primary" href="/courses">Explore the course catalogue <span>↗</span></Link>
-            <Link className="button-quiet" href="/signup">Create a learner account <span>→</span></Link>
+            <Link className="button-primary" href="/courses">Explore the course catalogue </Link>
+            <Link className="button-quiet" href="/signup">Create a learner account </Link>
           </div>
           <div className="hero-note"><span className="note-line" /><span>Learn anytime, anywhere. Blazing The Trail.</span></div>
         </div>
@@ -63,7 +63,7 @@ export default function HomePage() {
           <div className="orbit-label label-right"><span>02</span> PRACTISE</div>
           <div className="orbit-label label-bottom"><span>03</span> IMPACT</div>
           <div className="floating-card card-top"><span className="card-icon">✦</span><div><b>Practical mastery</b><small>Knowledge into capability</small></div></div>
-          <div className="floating-card card-bottom"><span className="card-icon card-icon-dark">↗</span><div><b>Visible progress</b><small>Projects, feedback, recognition</small></div></div>
+          <div className="floating-card card-bottom"><span className="card-icon card-icon-dark">✓</span><div><b>Visible progress</b><small>Projects, feedback, recognition</small></div></div>
         </div>
       </section>
 
@@ -74,7 +74,7 @@ export default function HomePage() {
         </div>
         <div className="pathway-grid">
           {pathways.map((pathway) => <article className="pathway-card" key={pathway.number}>
-            <div className="pathway-top"><span>{pathway.number}</span><span className="pathway-arrow">↗</span></div>
+            <div className="pathway-top"><span>{pathway.number}</span></div>
             <h3>{pathway.title}</h3><p>{pathway.detail}</p>
             <div className="tag-list">{pathway.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
           </article>)}
@@ -103,7 +103,7 @@ export default function HomePage() {
           <div className="eyebrow">IPPN GLOBAL ACADEMY</div>
           <h2>Knowledge is a beginning.<br /><em>Impact is the destination.</em></h2>
           <p>iProTracks is the practical learning platform of IPPN Global Academy. We are building a learning ecosystem where people develop relevant skills, demonstrate their abilities, and connect learning to opportunity.</p>
-          <Link className="button-primary button-light" href="/courses">Find your learning track <span>↗</span></Link>
+          <Link className="button-primary button-light" href="/courses">Find your learning track </Link>
         </div>
         <div className="approach-decoration" aria-hidden="true">IPPN</div>
       </section>
