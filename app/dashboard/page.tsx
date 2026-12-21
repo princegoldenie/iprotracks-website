@@ -20,6 +20,33 @@ export default async function DashboardPage() {
     .select("id,status,progress,updated_at,courses(id,title,description,category,level,duration_hours,status)")
     .eq("user_id", user.id).order("updated_at", { ascending: false });
   const learning = (enrollments || []).filter((entry) => entry.status === "active" || entry.status === "completed");
+  const activeCourseIds = learning.map((entry) => {
+    const course = entry.courses as unknown as { id: string } | null;
+    return course?.id;
+  }).filter((id): id is string => Boolean(id));
+  const { data: availableLessons } = activeCourseIds.length
+    ? await supabase.from("lessons")
+        .select("id,course_id,title,order_number,status")
+        .in("course_id", activeCourseIds)
+        .in("status", ["approved", "published"])
+        .order("order_number", { ascending: true })
+    : { data: [] };
+  const availableLessonIds = (availableLessons || []).map((lesson) => lesson.id);
+  const { data: completedLessonRows } = availableLessonIds.length
+    ? await supabase.from("lesson_progress")
+        .select("lesson_id,completed")
+        .eq("user_id", user.id)
+        .in("lesson_id", availableLessonIds)
+    : { data: [] };
+  const completedLessonIds = new Set(
+    (completedLessonRows || []).filter((row) => row.completed).map((row) => row.lesson_id)
+  );
+  const nextLessonByCourse = new Map<string, { id: string; title: string }>();
+  for (const lesson of availableLessons || []) {
+    if (!completedLessonIds.has(lesson.id) && !nextLessonByCourse.has(lesson.course_id)) {
+      nextLessonByCourse.set(lesson.course_id, { id: lesson.id, title: lesson.title });
+    }
+  }
   const pending = (enrollments || []).filter((entry) => entry.status === "pending");
   const { data: payments } = await supabase.from("payments")
     .select("id,status,amount,currency,created_at,courses(title)")
@@ -38,7 +65,7 @@ export default async function DashboardPage() {
         <p className="workspace-intro">Your learning journey, enrolled courses, and progress — all in one place.</p>
         <div className="learner-summary-grid"><article><span>ACTIVE LEARNING</span><strong>{learning.filter((entry)=>entry.status==="active").length}</strong></article><article><span>COMPLETED TRACKS</span><strong>{learning.filter((entry)=>entry.status==="completed").length}</strong></article><article><span>PAYMENTS PENDING</span><strong>{payments?.length||0}</strong></article></div>
         <section className="learner-section"><div className="learner-section-heading"><div><div className="panel-eyebrow">MY LEARNING</div><h2>Continue your tracks</h2></div><Link href="/courses">Explore catalog</Link></div>
-          {learning.length?<div className="learner-course-grid">{learning.map((entry)=>{const course=entry.courses as unknown as {id:string;title:string;description:string|null;category:string|null;level:string|null;status:string}|null;return course?<article className="learner-course-card" key={entry.id}><div className="learner-course-top"><span>{course.category||"IPPN PRACTICAL TRACK"}</span><span className={"status-pill status-"+entry.status}>{entry.status}</span></div><h3>{course.title}</h3><p>{course.description||"A practical learning pathway from IPPN Global Academy."}</p><div className="progress-label"><span>LESSON PROGRESS</span><strong>{entry.progress}%</strong></div><div className="progress-track"><span style={{width:Math.max(0,Math.min(100,entry.progress))+"%"}}/></div><small className="learner-progress-note">This tracks lessons completed. Full academic completion also requires passing published assessments and completing the final project.</small><Link className="button-primary learner-course-cta" href={"/learning/"+course.id}>{entry.status==="completed"?"Review course":"Continue learning"} <span></span></Link></article>:null})}</div>:<div className="catalog-empty learner-empty"><div className="empty-mark">IP</div><h2>Your learning space is ready.</h2><p>Enroll in a published course to start tracking lessons and practical progress here.</p><Link className="button-primary" href="/courses">Explore published courses <span></span></Link></div>}
+          {learning.length?<div className="learner-course-grid">{learning.map((entry)=>{const course=entry.courses as unknown as {id:string;title:string;description:string|null;category:string|null;level:string|null;status:string}|null;return course?<article className="learner-course-card" key={entry.id}><div className="learner-course-top"><span>{course.category||"IPPN PRACTICAL TRACK"}</span><span className={"status-pill status-"+entry.status}>{entry.status}</span></div><h3>{course.title}</h3><p>{course.description||"A practical learning pathway from IPPN Global Academy."}</p><div className="progress-label"><span>LESSON PROGRESS</span><strong>{entry.progress}%</strong></div><div className="progress-track"><span style={{width:Math.max(0,Math.min(100,entry.progress))+"%"}}/></div><small className="learner-progress-note">This tracks lessons completed. Full academic completion also requires passing published assessments and completing the final project.</small>{nextLessonByCourse.get(course.id) && <p className="learner-next-lesson"><span>NEXT LESSON</span><strong>{nextLessonByCourse.get(course.id)?.title}</strong></p>}<Link className="button-primary learner-course-cta" href={nextLessonByCourse.get(course.id) ? "/learning/"+course.id+"/"+nextLessonByCourse.get(course.id)?.id : "/learning/"+course.id}>{nextLessonByCourse.get(course.id) ? "Continue learning" : entry.status==="completed" ? "Review course" : "Open course"}</Link></article>:null})}</div>:<div className="catalog-empty learner-empty"><div className="empty-mark">IP</div><h2>Your learning space is ready.</h2><p>Enroll in a published course to start tracking lessons and practical progress here.</p><Link className="button-primary" href="/courses">Explore published courses <span></span></Link></div>}
         </section>
         {payments && payments.length > 0 && <section className="learner-section"><div className="learner-section-heading"><div><div className="panel-eyebrow">ENROLLMENT PAYMENTS</div><h2>Awaiting verification</h2></div></div><div className="pending-payment-list">{payments.map((payment)=>{const course=payment.courses as unknown as {title:string}|null;return <article key={payment.id}><div><strong>{course?.title||"Course payment"}</strong><small>Bank transfer reference submitted. Academic enrollment unlocks after payment verification.</small></div><span className="status-pill status-submitted">{payment.currency} {Number(payment.amount).toLocaleString("en-NG")} · PENDING</span></article>})}</div></section>}
         {certificates && certificates.length > 0 && <section className="learner-section"><div className="learner-section-heading"><div><div className="panel-eyebrow">ACHIEVEMENTS</div><h2>My certificates</h2></div></div><div className="learner-certificate-grid">{certificates.map((certificate)=><article className="learner-certificate-card" key={certificate.id}><div className="learner-certificate-mark">IP</div><div className="learner-certificate-info"><strong>{certificate.course_title}</strong><small>{certificate.certificate_code} · {new Date(certificate.issued_at).toLocaleDateString("en-NG")}</small></div><span className={"status-pill status-"+certificate.status}>{certificate.status}</span>{certificate.status==="issued"?<Link className="button-primary learner-course-cta" href={"/certificates/"+certificate.id}>View certificate</Link>:<p className="certificate-revocation-note">{certificate.revocation_reason||"This certificate has been revoked."}</p>}</article>)}</div></section>}
