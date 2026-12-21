@@ -64,7 +64,7 @@ export async function gradeAssessmentAction(formData:FormData){
  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||!uuidPattern.test(attemptId))redirect("/instructor");
  if(!Number.isFinite(score)||score<0||score>100||feedback.length>5000)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+message("Score must be 0–100 and feedback no more than 5,000 characters."));
  const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(profileError||!profile||!["instructor","instructional_designer","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ if(profileError||!profile||!["instructor","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
  const {data:course,error:courseError}=await supabase.from("courses").select("id,instructor_id").eq("id",courseId).maybeSingle();
  const isAcademicStaff=["academic_admin","admin","super_admin"].includes(profile.role);
  if(courseError||!course||(!isAcademicStaff&&course.instructor_id!==user.id))redirect("/instructor");
