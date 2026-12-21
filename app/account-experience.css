@@ -58,3 +58,11 @@ html[data-ip-theme="dark"] .workspace-mobile-menu nav a,html[data-ip-theme="dark
 .profile-avatar{width:66px;height:66px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#4a2b1c,#b4874c);color:#fff8ec;font:600 21px "Inter",serif;box-shadow:0 8px 20px rgba(63,39,24,.16)}
 .profile-avatar-note{font-size:11px;line-height:1.7;color:#8a7968;margin-top:14px}
 @media(max-width:600px){.profile-identity{align-items:flex-start;gap:13px}.profile-avatar{width:52px;height:52px;font-size:17px}}
+
+
+/* Learner dashboard: clear next-step emphasis */
+.learner-next-lesson{display:grid;gap:5px;margin:17px 0 13px;padding:12px 14px;border-left:3px solid #b4874c;background:#f7f1e7}
+.learner-next-lesson span{font-size:9px;font-weight:800;letter-spacing:.12em;color:#947044}
+.learner-next-lesson strong{font-size:12px;line-height:1.55;color:#3b2a1e}
+html[data-ip-theme="dark"] .learner-next-lesson{background:#30271e;border-color:#b4874c}
+html[data-ip-theme="dark"] .learner-next-lesson strong{color:#f4eadc}
