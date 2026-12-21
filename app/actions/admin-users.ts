@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const allowedRoles=["student","instructor","academic_admin","admin","super_admin"];
+const allowedRoles=["student","instructor","instructional_designer","academic_admin","admin","super_admin"];
 const message=(value:string)=>encodeURIComponent(value.slice(0,180));
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
