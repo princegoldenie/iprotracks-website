@@ -206,3 +206,7 @@ h1 em,h2 em { color: #9b6e36; font-weight: 500; }
 .catalog-available-section{padding-top:12px}
 @media(max-width:1050px){.catalog-pathway-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.catalog-pathway-heading{align-items:start;flex-direction:column;gap:10px}.catalog-pathway-grid{grid-template-columns:1fr}.catalog-pathway-card{min-height:220px}.catalog-available-section{padding-top:0}}
+
+
+/* Learner assessment feedback preview */
+.assessment-feedback-preview{margin:9px 0 0;color:#554638;font-size:.88rem;line-height:1.55;background:#faf6ef;border-left:3px solid #b78a43;padding:9px 11px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}.assessment-feedback-preview strong{color:#352719}
