@@ -20,6 +20,22 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
   if (!["academic_admin", "admin", "super_admin"].includes(profile.role)) query = query.eq("instructor_id", user.id);
   const { data: courses } = await query;
 
+  const courseIds = (courses || []).map((course) => course.id);
+  const { data: assessments } = courseIds.length
+    ? await supabase.from("assessments").select("id,course_id,title,assessment_type,status").in("course_id", courseIds).order("created_at", { ascending: false })
+    : { data: [] };
+  const assessmentIds = (assessments || []).map((assessment) => assessment.id);
+  const { data: attempts } = assessmentIds.length
+    ? await supabase.from("assessment_attempts").select("assessment_id,status").in("assessment_id", assessmentIds)
+    : { data: [] };
+  const attemptCounts = new Map<string, { pending: number; reviewed: number }>();
+  for (const attempt of attempts || []) {
+    const count = attemptCounts.get(attempt.assessment_id) || { pending: 0, reviewed: 0 };
+    if (attempt.status === "submitted") count.pending += 1;
+    else count.reviewed += 1;
+    attemptCounts.set(attempt.assessment_id, count);
+  }
+
   return (
     <main className="workspace instructor-workspace">
       <header className="workspace-header">
@@ -28,6 +44,23 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
       </header>
       <section className="instructor-content">
         <div className="instructor-hero"><div><div className="eyebrow eyebrow-dark">IPROTRACKS · COURSE AUTHORING</div><h1>Course authoring studio</h1><p>Create practical courses, organize lessons, and submit your content for academic review. Publishing is reserved for authorized academic staff.</p></div><span className="instructor-role">{profile.role.replace("_", " ").toUpperCase()}</span></div>
+        <section className="authoring-panel grading-overview-panel">
+          <div className="panel-eyebrow">ACADEMIC WORKFLOW</div>
+          <h2>Grading overview</h2>
+          <p className="panel-description">Review outstanding learner submissions across the courses available in your workspace.</p>
+          {(assessments || []).length ? <div className="grading-overview-list">
+            {(assessments || []).map((assessment) => {
+              const counts = attemptCounts.get(assessment.id) || { pending: 0, reviewed: 0 };
+              const course = (courses || []).find((item) => item.id === assessment.course_id);
+              return <Link className="grading-overview-row" href={"/instructor/courses/" + assessment.course_id + "/assessments/" + assessment.id} key={assessment.id}>
+                <span className="course-item-icon">{assessment.assessment_type === "quiz" ? "Q" : "P"}</span>
+                <span className="course-item-info"><strong>{assessment.title}</strong><small>{course?.title || "Course"} · {assessment.assessment_type.replace("_", " ")} · {assessment.status.replace("_", " ")}</small></span>
+                <span className="grading-overview-counts"><strong>{counts.pending}</strong><small>awaiting grading</small></span>
+                <span className="status-pill status-submitted">{counts.reviewed} reviewed</span>
+              </Link>;
+            })}
+          </div> : <div className="catalog-empty catalog-empty-small"><p>Assessments and learner submissions will appear here as courses go live.</p></div>}
+        </section>
         {params.error && <div className="auth-alert error" role="alert">{params.error}</div>}
         <div className="instructor-columns">
           <section className="authoring-panel"><div className="panel-eyebrow">START A NEW TRACK</div><h2>Create a course draft</h2><p className="panel-description">Set the course title, subject area and learning level. Core Course or Short Course classification will be managed as a separate programme setting in the next authoring update.</p>
