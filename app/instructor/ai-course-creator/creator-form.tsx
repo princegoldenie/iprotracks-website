@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {generateCourseOutlineAction,saveAiCourseDraftAction} from "@/app/actions/ai-course-creator";
 
 type Props={configured:boolean;providerName:"Gemini"|"Groq";privacyNote:string;initialError?:string};
@@ -9,7 +9,7 @@ export default function AiCourseCreatorForm({configured,providerName,privacyNote
  const [sourceBrief,setSourceBrief]=useState("");
  const [error,setError]=useState(initialError||"");
  const [notice,setNotice]=useState("");
- const [generating,setGenerating]=useState(false);
+ const [generating,setGenerating]=useState(false);\n const [elapsedSeconds,setElapsedSeconds]=useState(0);\n useEffect(()=>{if(!generating)return;setElapsedSeconds(0);const timer=setInterval(()=>setElapsedSeconds((s)=>s+1),1000);return()=>clearInterval(timer);},[generating]);
  async function handleGenerate(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setGenerating(true);setError("");setNotice("");
   const formData=new FormData(event.currentTarget);
@@ -33,7 +33,7 @@ export default function AiCourseCreatorForm({configured,providerName,privacyNote
    <label>Upload course specification (PDF or DOCX, max 5 MB)<input type="file" name="sourceFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"/></label><p className="ai-form-hint">PDF/DOCX text is extracted securely on the server. Scanned PDFs without a readable text layer are not supported yet.</p><label>Import reference text file (TXT or Markdown)<input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={async(event)=>{const file=event.currentTarget.files?.[0];if(!file)return;if(file.size>4000){setError("Reference file is larger than 4 KB. Please trim the text or paste a shorter brief.");return;}try{const text=await file.text();if(text.length>4000){setError("Reference file text exceeds 4,000 characters. Please trim it before using.");return;}setSourceBrief(text);setError("");setNotice("Reference text imported from "+file.name+".");}catch{setError("This text file could not be read in the browser.");}}}/></label>
   <label>Reference material / specification text (optional)<textarea name="sourceBrief" rows={8} maxLength={4000} value={sourceBrief} onChange={(event)=>setSourceBrief(event.target.value)} placeholder="Paste key requirements, syllabus notes, or the relevant text from your reference document. Avoid confidential or personal data."/></label>
    <p className="ai-form-hint">This build accepts pasted reference text, TXT/Markdown imports, and server-side PDF/DOCX text extraction.</p>
-   <button className="button-primary ai-generate-button" type="submit" disabled={!configured||generating}>{generating?"Generating course outline…":"Generate course outline"} <span>{generating?"…":"✦"}</span></button>
+   <button className="button-primary ai-generate-button" type="submit" disabled={!configured||generating}>{generating?"Generating course outline…":"Generate course outline"} <span>{generating?"…":"✦"}</span></button>\n   {generating&&<section className="ai-generation-progress" role="status" aria-live="polite"><div className="ai-generation-progress-heading"><strong>AI is preparing your course outline</strong><span>{elapsedSeconds}s elapsed</span></div><div className="ai-generation-progress-track" aria-label="Generation in progress"><span/></div><p>Your brief and uploaded specification are being processed. This may take up to 90 seconds. The progress bar is active but does not represent a percentage because the AI provider does not report completion progress. Please keep this page open.</p></section>}
   </form>
   {draftJson&&<section className="authoring-panel ai-draft-review-panel"><div className="panel-eyebrow">AI OUTPUT · HUMAN REVIEW REQUIRED</div><h2>Review the generated draft</h2><p className="panel-description">Edit the JSON before saving. The draft is not published, learners cannot access it, and it still requires academic review.</p><form className="authoring-form" action={saveAiCourseDraftAction}><label>Course outline JSON<textarea className="ai-json-editor" name="draftJson" value={draftJson} onChange={(event)=>setDraftJson(event.target.value)} rows={24} maxLength={250000} required/></label><div className="ai-draft-actions"><button className="button-primary" type="submit">Save as course draft <span>↗</span></button><button className="button-quiet" type="button" onClick={()=>{setDraftJson("");setNotice("");setError("");}}>Clear generated draft</button></div></form></section>}
  </div>;
