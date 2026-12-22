@@ -15,7 +15,7 @@ export default async function WorkspaceMobileMenu() {
   const canAdmin = ["academic_admin", "admin", "super_admin"].includes(role);
   const canFinance = ["admin", "super_admin"].includes(role);
   return <details className="workspace-mobile-menu">
-    <summary aria-label="Open workspace menu"><span></span><span></span><span></span><b>Menu</b></summary>
+    <summary aria-label="Open workspace menu"><span className="workspace-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><b>Menu</b></summary>
     <nav aria-label="Workspace navigation">
       <Link href={role === "super_admin" ? "/dashboard?view=learner" : "/dashboard"}>Learner workspace</Link><Link href="/courses">Explore course catalog</Link>
       {canAuthor && <Link href="/instructor">Instructor Studio</Link>}
