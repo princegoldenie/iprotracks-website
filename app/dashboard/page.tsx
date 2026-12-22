@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceMobileMenu from "@/app/workspace-mobile-menu";
+import { logoutAction } from "@/app/actions/auth";
 
 const staffRoles = ["instructor", "instructional_designer", "academic_admin", "admin", "super_admin"];
 
