@@ -210,3 +210,38 @@ h1 em,h2 em { color: #9b6e36; font-style: normal; font-weight: 750; }
 
 /* Learner assessment feedback preview */
 .assessment-feedback-preview{margin:9px 0 0;color:#554638;font-size:.88rem;line-height:1.55;background:#faf6ef;border-left:3px solid #b78a43;padding:9px 11px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}.assessment-feedback-preview strong{color:#352719}
+
+/* ICC module-production interface and student PDF handbook */
+.module-handbook-download-link{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #b58a48;border-radius:7px;color:#6d4a1f;background:#fffaf1;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.module-handbook-shell{min-height:100vh;background:#f3efe8;padding:20px;color:#2d261f}
+.module-handbook-toolbar{max-width:860px;margin:0 auto 16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.module-handbook-document{max-width:860px;margin:0 auto;background:#fff;padding:clamp(24px,5vw,64px);box-shadow:0 8px 36px #2d261f12;border:1px solid #e5dccd}
+.module-handbook-cover{min-height:440px;display:flex;flex-direction:column;justify-content:center;padding:16px 0}
+.handbook-brand{font-size:12px;letter-spacing:.16em;font-weight:800;color:#4a3020}.handbook-brand span{color:#9b7439;font-weight:600;letter-spacing:.06em}
+.handbook-rule{height:3px;width:100%;background:linear-gradient(90deg,#4a3020 0%,#bd944c 70%,#e6d2a8 100%);margin:24px 0}
+.handbook-kicker,.handbook-lesson-kicker{font-size:11px;letter-spacing:.18em;font-weight:800;color:#99723b}
+.module-handbook-cover h1{font-size:clamp(34px,6vw,52px);line-height:1.12;color:#352316;margin:20px 0;font-family:Georgia,"Times New Roman",serif}
+.handbook-course-title{font-size:18px;color:#74552d;font-weight:600}.handbook-module-number{font-size:12px;letter-spacing:.14em;font-weight:800;color:#9b7439;margin-top:24px}
+.handbook-module-description{font-size:15px;line-height:1.8;color:#5f5549;max-width:650px}.handbook-tagline{font-size:12px;font-weight:700;color:#916b32}.handbook-rule-bottom{margin-top:30px}
+.handbook-contents{padding:30px 0;border-bottom:1px solid #e7dfd3}.handbook-contents h2,.handbook-heading{font-family:Georgia,"Times New Roman",serif;color:#4a3020}.handbook-contents p{color:#776b5d}.handbook-contents ol{padding-left:22px;line-height:1.8;color:#3d3328}
+.handbook-lesson{padding:36px 0;border-bottom:1px solid #e7dfd3;break-before:page;page-break-before:always}
+.handbook-lesson h1{font-family:Georgia,"Times New Roman",serif;color:#3c291b;font-size:30px;line-height:1.2;margin:12px 0 18px}
+.handbook-lesson-description{font-size:15px;color:#77634b;line-height:1.65;border-left:3px solid #bd944c;padding-left:14px}
+.handbook-lesson-content{font-size:13px;line-height:1.78;color:#332d27;overflow-wrap:anywhere}
+.handbook-heading{font-size:21px;margin:25px 0 10px}.handbook-subheading{font-size:16px;color:#76552c;margin:20px 0 8px}
+.handbook-paragraph{margin:0 0 12px}.handbook-bullet{margin:0 0 8px;padding-left:12px}.handbook-space{height:7px}
+.module-handbook-footer{text-align:center;padding:30px 0 8px;color:#74552d}.module-handbook-footer strong{letter-spacing:.16em;font-size:11px}.module-handbook-footer p{font-weight:700;font-size:12px}.module-handbook-footer small{color:#82776b;font-size:10px}
+@media(max-width:600px){.module-handbook-shell{padding:8px}.module-handbook-toolbar{flex-wrap:wrap}.module-handbook-document{padding:22px 18px}.module-handbook-cover{min-height:360px}.module-handbook-download-link{margin-top:8px}}
+@media print{
+ @page{size:A4;margin:17mm 16mm}
+ html,body{background:#fff!important;color:#211b16!important}
+ .module-handbook-shell{padding:0!important;min-height:0!important;background:#fff!important}
+ .module-handbook-toolbar,.module-handbook-print{display:none!important}
+ .module-handbook-document{max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+ .module-handbook-cover{min-height:245mm;break-after:page;page-break-after:always}
+ .handbook-lesson{break-before:page;page-break-before:always}
+ .handbook-lesson h1,.handbook-heading,.handbook-subheading{break-after:avoid;page-break-after:avoid}
+ .handbook-paragraph,.handbook-bullet{orphans:3;widows:3}
+ .module-handbook-footer{break-inside:avoid;page-break-inside:avoid}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
