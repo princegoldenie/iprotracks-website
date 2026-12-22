@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { logoutAction } from "@/app/actions/auth";
+import WorkspaceMobileMenu from "@/app/workspace-mobile-menu";
 
 const staffRoles = ["instructor", "instructional_designer", "academic_admin", "admin", "super_admin"];
 
@@ -91,7 +91,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     <main className="workspace learner-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>iProTracks workspace</small></span></Link>
-        <div className="workspace-header-actions"><Link className="header-cta" href="/dashboard">My learning</Link><Link className="header-cta" href="/profile">My profile</Link><Link className="header-cta" href="/settings">Settings</Link><Link className="header-cta" href="/help">Help centre</Link>{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin</Link>}{canFinance&&<Link className="header-cta" href="/admin/payments">Finance</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out</button></form></div><details className="workspace-mobile-menu"><summary aria-label="Open workspace menu"><span></span><span></span><span></span><b>Menu</b></summary><nav><Link href="/courses">Explore course catalog</Link><Link href="/dashboard">My learning</Link><Link href="/profile">My profile</Link><Link href="/settings">Settings & devices</Link><Link href="/help">Help centre & FAQ</Link>{canInstructor&&<Link href="/instructor">Instructor studio</Link>}{canAdmin&&<Link href="/admin">Academic admin</Link>}{canFinance&&<Link href="/admin/payments">Finance</Link>}<form action={logoutAction}><button type="submit">Sign out</button></form></nav></details>
+        <div className="workspace-header-actions"><Link className="header-cta" href="/dashboard">My learning</Link><Link className="header-cta" href="/profile">My profile</Link><Link className="header-cta" href="/settings">Settings</Link><Link className="header-cta" href="/help">Help centre</Link>{canInstructor&&<Link className="header-cta" href="/instructor">Instructor studio</Link>}{canAdmin&&<Link className="header-cta" href="/admin">Academic admin</Link>}{canFinance&&<Link className="header-cta" href="/admin/payments">Finance</Link>}<form action={logoutAction}><button className="header-cta" type="submit">Sign out</button></form></div><WorkspaceMobileMenu />
       </header>
       <section className="workspace-content">
         <div className="eyebrow eyebrow-dark">LEARNER WORKSPACE</div>
