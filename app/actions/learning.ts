@@ -20,14 +20,14 @@ export async function markLessonCompleteAction(formData: FormData) {
   if (!enrollment || enrollment.status !== "active") redirect("/learning/" + courseId);
 
   const { data: lesson } = await supabase.from("lessons")
-    .select("id,status").eq("id", lessonId).eq("course_id", courseId)
+    .select("id,status,module_id,order_number").eq("id", lessonId).eq("course_id", courseId)
     .in("status", ["approved", "published"]).maybeSingle();
   if (!lesson) redirect("/learning/" + courseId + "?error=" + message("This lesson is not available in your enrolled course."));
 
-  const { data: lessonDetails } = await supabase.from("lessons")
-    .select("id,module_id,order_number").eq("id", lessonId).eq("course_id", courseId)
-    .in("status", ["approved", "published"]).maybeSingle();
-  if (lessonDetails?.module_id) {
+  // Use the verified lesson row above for module sequencing; do not let a second
+  // failed lookup silently skip prerequisite checks.
+  const lessonDetails = lesson;
+  if (lessonDetails.module_id) {
     const { data: earlierLessons, error: earlierLessonsError } = await supabase.from("lessons")
       .select("id").eq("course_id", courseId).eq("module_id", lessonDetails.module_id)
       .in("status", ["approved", "published"]).lt("order_number", lessonDetails.order_number);
