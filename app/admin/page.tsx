@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
+import WorkspaceMobileMenu from "@/app/workspace-mobile-menu";
 
 type Props = { searchParams: Promise<{ error?: string }> };
 const staffRoles = ["academic_admin", "admin", "super_admin"];
@@ -96,7 +97,7 @@ export default async function AcademicAdminPage({ searchParams }: Props) {
     <main className="workspace admin-workspace">
       <header className="workspace-header">
         <Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>Academic administration</small></span></Link>
-        <div className="workspace-header-actions"><Link className="header-cta" href="/instructor">Instructor studio</Link>{profile.role === "super_admin" && <Link className="header-cta" href="/instructor/ai-course-creator">iCourse Creator (ICC)</Link>}<Link className="header-cta" href="/dashboard?view=learner">Learner workspace</Link><Link className="header-cta" href="/help">Help centre</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out</button></form></div>
+        <div className="workspace-header-actions"><Link className="header-cta" href="/instructor">Instructor studio</Link>{profile.role === "super_admin" && <Link className="header-cta" href="/instructor/ai-course-creator">iCourse Creator (ICC)</Link>}<Link className="header-cta" href="/dashboard?view=learner">Learner workspace</Link><Link className="header-cta" href="/profile">My profile</Link><Link className="header-cta" href="/settings">Settings & devices</Link><Link className="header-cta" href="/help">Help centre</Link><form action={logoutAction}><button className="header-cta" type="submit">Sign out</button></form></div><WorkspaceMobileMenu />
       </header>
       <section className="instructor-content">
         <div className="instructor-hero"><div><div className="eyebrow eyebrow-dark">IPROTRACKS · ACADEMIC GOVERNANCE</div><h1>Academic admin studio</h1><p>Monitor course quality, learner progress, assessment outcomes, and academic workflow. Final approval and publication remain with IPPN Super Admin.</p></div><span className="instructor-role">{profile.role.replace("_", " ").toUpperCase()}</span></div>
