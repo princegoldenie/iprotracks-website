@@ -222,7 +222,7 @@ export async function generateAndSaveModuleContentAction(formData:FormData):Prom
  let uploaded="";
  if(file instanceof File&&file.size>0){try{uploaded=await extractUploadedSpecification(file);}catch(error){return {ok:false,error:error instanceof Error?error.message:"Could not read the course specification."};}}
  const source=[sourceBrief,uploaded].filter(Boolean).join("\n\n").slice(0,12000);
- if(!uuidPattern.test(courseId)||!uuidPattern.test(moduleId))return {ok:false,error:"Select a valid course and module."};
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;if(!uuid.test(courseId)||!uuid.test(moduleId))return {ok:false,error:"Select a valid course and module."};
  if(source.length<50)return {ok:false,error:"Provide the approved course specification (upload PDF/DOCX or paste the module-specific section)."};
  if(sourceBrief.length>4000)return {ok:false,error:"Pasted specification section must be 4,000 characters or fewer."};
  const {data:course}=await supabase.from("courses").select("id,title,status,instructor_id,learning_objectives").eq("id",courseId).maybeSingle();
