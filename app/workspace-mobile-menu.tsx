@@ -17,7 +17,7 @@ export default async function WorkspaceMobileMenu() {
   return <details className="workspace-mobile-menu">
     <summary aria-label="Open workspace menu"><span></span><span></span><span></span><b>Menu</b></summary>
     <nav aria-label="Workspace navigation">
-      <Link href="/dashboard">My learning / Dashboard</Link><Link href="/courses">Explore course catalog</Link>
+      <Link href={role === "super_admin" ? "/dashboard?view=learner" : "/dashboard"}>Learner workspace</Link><Link href="/courses">Explore course catalog</Link>
       {canAuthor && <Link href="/instructor">Instructor Studio</Link>}
       {canCreate && <Link className="workspace-menu-highlight" href="/instructor/ai-course-creator">iCourse Creator (ICC)</Link>}
       {canAdmin && <Link href="/admin">Academic Admin</Link>}{canFinance && <Link href="/admin/payments">Finance</Link>}
