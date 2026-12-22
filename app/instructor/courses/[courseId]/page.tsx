@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createCourseModuleAction, createLessonAction, deleteLessonAction, submitCourseAction, updateCourseAction, updateCourseModuleAction, updateLessonAction } from "@/app/actions/courses";
 import { logoutAction } from "@/app/actions/auth";
-import { createClient } from "@/lib/supabase/server";\nimport ModuleContentGenerator from "./module-content-generator";
+import { createClient } from "@/lib/supabase/server";
+import ModuleContentGenerator from "./module-content-generator";
 
 type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ error?: string; notice?: string }> };
 const staffRoles = ["academic_admin", "admin", "super_admin"];
