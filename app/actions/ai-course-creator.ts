@@ -2,6 +2,7 @@
 
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
+import {CanvasFactory} from "pdf-parse/worker";
 import {PDFParse} from "pdf-parse";
 import mammoth from "mammoth";
 
@@ -21,7 +22,7 @@ async function extractUploadedSpecification(file:File):Promise<string>{
  const name=file.name.toLowerCase();const isPdf=name.endsWith(".pdf")||file.type==="application/pdf";const isDocx=name.endsWith(".docx")||file.type==="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
  if(!isPdf&&!isDocx)throw new Error("Only PDF and DOCX source files are supported.");
  const buffer=Buffer.from(await file.arrayBuffer());let extracted="";
- if(isPdf){const parser=new PDFParse({data:buffer});try{extracted=(await parser.getText()).text;}finally{await parser.destroy();}}
+ if(isPdf){const parser=new PDFParse({data:buffer,CanvasFactory});try{extracted=(await parser.getText()).text;}finally{await parser.destroy();}}
  else extracted=(await mammoth.extractRawText({buffer})).value;
  const clean=extracted.replace(/\u0000/g,"").trim();
  if(clean.length<50)throw new Error("Very little readable text was found. Scanned PDFs without a text layer are not supported yet.");
