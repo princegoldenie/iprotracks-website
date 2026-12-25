@@ -30,7 +30,7 @@ export default function HeroTagline() {
   return (
     <h1 className="hero-tagline" aria-label="Learn Anytime Anywhere - While Earning">
       <span className="hero-tagline-brown">{phase === 0 ? visible : firstLine}</span>
-      <span className="hero-tagline-gold">{phase === 1 ? visible : secondLine}</span>
+      <span className="hero-tagline-gold">{phase === 1 ? visible : ""}</span>
       <span className="hero-tagline-caret" aria-hidden="true" />
     </h1>
   );
