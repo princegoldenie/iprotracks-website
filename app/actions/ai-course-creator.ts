@@ -234,9 +234,11 @@ export async function generateAndSaveModuleContentAction(formData:FormData):Prom
  const {data:module}=await supabase.from("course_modules").select("id,title,description,order_number,course_id").eq("id",moduleId).eq("course_id",courseId).maybeSingle();
  const broadStaff=["academic_admin","admin","super_admin"].includes(role);
  if(!course||!module||course.status!=="draft"||(!broadStaff&&course.instructor_id!==user.id))return {ok:false,error:"This course/module is not an editable draft in your authoring workspace."};
- const {data:existing,error:existingError}=await supabase.from("lessons").select("id").eq("course_id",courseId).eq("module_id",moduleId);
+ const {data:existing,error:existingError}=await supabase.from("lessons").select("id,course_id,module_id,title,description,content,order_number,lesson_type,status").eq("course_id",courseId).eq("module_id",moduleId);
  if(existingError)return {ok:false,error:"Could not check the module lesson list. Nothing was generated."};
- if(existing?.length)return {ok:false,error:"This module already contains lesson records. Use the course editor to revise them; generation will not duplicate or overwrite existing lessons."};
+ // Outline generation seeds short starter lessons. Permit full-content generation to replace those only; never overwrite staff-authored lessons.
+ const starterLessons=(existing||[]).filter((lesson)=>lesson.status==="draft"&&typeof lesson.content==="string"&&lesson.content.trim().length<800);
+ if((existing||[]).length>0&&starterLessons.length!==(existing||[]).length)return {ok:false,error:"This module contains developed or non-draft lessons. ICC will not overwrite them. Please use the course editor to revise existing lessons."};
  const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();
  const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;
@@ -281,14 +283,18 @@ Return ONLY JSON exactly: {"lessons":[{"title":"string","description":"string","
    if(typeof l.title!=="string"||l.title.trim().length<3||l.title.length>160||typeof l.description!=="string"||l.description.length>1000||typeof l.content!=="string"||l.content.trim().length<800||l.content.length>50000||Number(l.order_number)!==i+1)return {ok:false,error:"Generated lessons failed content/sequence validation. Nothing was saved; retry or shorten the specification."};
    lessons.push({title:l.title.trim(),description:l.description.trim(),content:l.content.trim(),order_number:i+1});
   }
-  const {data:latest,error:checkError}=await supabase.from("lessons").select("id").eq("course_id",courseId).eq("module_id",moduleId);
-  if(checkError||latest?.length)return {ok:false,error:"Module changed during generation; nothing was saved. Refresh and review its lesson list."};
+  const {data:latest,error:checkError}=await supabase.from("lessons").select("id,status,content").eq("course_id",courseId).eq("module_id",moduleId);
+  if(checkError)return {ok:false,error:"Module changed during generation; nothing was saved. Refresh and review its lesson list."};
+  const latestStarter=(latest||[]).filter((lesson)=>lesson.status==="draft"&&typeof lesson.content==="string"&&lesson.content.trim().length<800);
+  if((latest||[]).length>0&&latestStarter.length!==(latest||[]).length)return {ok:false,error:"Module changed during generation or contains developed lessons. Nothing was saved; refresh and review."};
+  // Remove outline starter lessons only after the complete AI lesson set has passed validation.
+  if(latestStarter.length){const {error:removeStarterError}=await supabase.from("lessons").delete().in("id",latestStarter.map((lesson)=>lesson.id));if(removeStarterError)return {ok:false,error:"Could not replace the starter lessons. Nothing new was saved; refresh and retry."};}
   const maxQuery=await supabase.from("lessons").select("order_number").eq("course_id",courseId).order("order_number",{ascending:false}).limit(1).maybeSingle();
-  if(maxQuery.error)return {ok:false,error:"Could not establish lesson order. Nothing was saved."};
+  if(maxQuery.error){if(latestStarter.length)await supabase.from("lessons").insert(starterLessons);return {ok:false,error:"Could not establish lesson order. Starter lessons were restored where possible."};}
   const baseOrder=(maxQuery.data?.order_number||0)+1;
   const rows=lessons.map((l)=>({course_id:courseId,module_id:moduleId,title:l.title,description:l.description||null,content:l.content,order_number:baseOrder+l.order_number-1,lesson_type:"text",status:"draft"}));
   const {data:saved,error:saveError}=await supabase.from("lessons").insert(rows).select("id");
-  if(saveError||!saved||saved.length!==rows.length){if(saved?.length)await supabase.from("lessons").delete().in("id",saved.map((x)=>x.id));return {ok:false,error:"Saving lessons failed. Partial records were rolled back where possible; refresh to verify."};}
+  if(saveError||!saved||saved.length!==rows.length){if(saved?.length)await supabase.from("lessons").delete().in("id",saved.map((x)=>x.id));if(latestStarter.length)await supabase.from("lessons").insert(starterLessons);return {ok:false,error:"Saving lessons failed. Generated records were rolled back and starter lessons restored where possible; refresh to verify."};}
   return {ok:true,courseId,moduleId,created:saved.length};
  }catch(error){
   const detail=error instanceof Error?error.message:"";
