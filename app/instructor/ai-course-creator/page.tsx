@@ -5,7 +5,7 @@ import {logoutAction} from "@/app/actions/auth";
 import AiCourseCreatorForm from "./creator-form";
 import WorkspaceMobileMenu from "@/app/workspace-mobile-menu";
 
-export const maxDuration=180;
+export const maxDuration=300;
 type Props={searchParams:Promise<{error?:string}>};
 const creatorRoles=["instructional_designer","academic_admin","admin","super_admin"];
 
