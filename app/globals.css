@@ -168,3 +168,15 @@ h1 em,h2 em { color: #9b6e36; font-weight: 500; }
 @keyframes iprotracks-caret-blink{to{visibility:hidden}}
 @media(max-width:600px){.hero .hero-tagline{font-size:clamp(42px,11vw,56px);min-height:2.12em;letter-spacing:-.04em}}
 @media(prefers-reduced-motion:reduce){.hero-tagline-caret{animation:none;visibility:hidden}}
+
+
+/* Mobile workspace navigation: prevent staff links from squeezing the brand/header. */
+@media(max-width:700px){
+  .workspace-header{align-items:flex-start;flex-direction:column;gap:18px;padding:18px 5vw;}
+  .workspace-header .brand{max-width:100%;}
+  .workspace-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;}
+  .workspace-header-actions>a,.workspace-header-actions>form,.workspace-header-actions>form button{width:100%;min-width:0;}
+  .workspace-header-actions .header-cta{display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:10px 9px;font-size:11px;line-height:1.35;}
+  .workspace-header-actions>form{margin:0;}
+}
+@media(max-width:380px){.workspace-header-actions{grid-template-columns:minmax(0,1fr)} }
