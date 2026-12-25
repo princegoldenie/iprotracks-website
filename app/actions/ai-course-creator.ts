@@ -141,6 +141,7 @@ Return ONLY a valid JSON object with exactly these fields:
 "title": string,
 "description": string,
 "assessment_type": "quiz" or "project",
+"module_order_number": integer (1-based module order) or null for final course-level assessments,
 "passing_score": integer 0-100,
 "attempts_allowed": integer 1-5,
 "questions": [{
