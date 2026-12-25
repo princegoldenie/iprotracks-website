@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HeroTagline from "@/components/home/hero-tagline";
 
 const pathways = [
   {
@@ -45,7 +46,7 @@ export default function HomePage() {
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-dot" /> IPPN GLOBAL ACADEMY · PRACTICAL LEARNING</div>
-          <h1>Learn skills.<br /><em>Build your future.</em></h1>
+          <HeroTagline />
           <p className="hero-lead">
             Career-focused learning tracks that move you from curiosity to
             capability—with practical projects, purposeful guidance, and room to grow.
@@ -54,10 +55,7 @@ export default function HomePage() {
             <Link className="button-primary" href="/signup">Explore your next step <span>↗</span></Link>
             <Link className="button-quiet" href="#pathways">Discover pathways <span>↓</span></Link>
           </div>
-          <div className="hero-note">
-            <span className="note-line" />
-            <span>Learn anytime, anywhere — while earning.</span>
-          </div>
+
         </div>
         <div className="hero-art" aria-label="Learning journey illustration">
           <div className="orbit orbit-one" />
