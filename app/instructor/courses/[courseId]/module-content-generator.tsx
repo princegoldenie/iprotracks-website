@@ -4,7 +4,8 @@ import {useRouter} from "next/navigation";
 import {generateAndSaveModuleContentAction} from "@/app/actions/ai-course-creator";
 
 export default function ModuleContentGenerator({courseId,moduleId,moduleTitle}:{courseId:string;moduleId:string;moduleTitle:string}){
- const router=useRouter();const [busy,setBusy]=useState(false);const [elapsed,setElapsed]=useState(0);const [error,setError]=useState("");const [notice,setNotice]=useState("");\n useEffect(()=>{if(!busy)return;const timer=window.setInterval(()=>setElapsed((seconds)=>seconds+1),1000);return ()=>window.clearInterval(timer);},[busy]);
+ const router=useRouter();const [busy,setBusy]=useState(false);const [elapsed,setElapsed]=useState(0);const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ useEffect(()=>{if(!busy)return;const timer=window.setInterval(()=>setElapsed((seconds)=>seconds+1),1000);return ()=>window.clearInterval(timer);},[busy]);
  async function submit(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setElapsed(0);setError("");setNotice("");
   const result=await generateAndSaveModuleContentAction(new FormData(event.currentTarget));setBusy(false);
