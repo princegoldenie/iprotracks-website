@@ -76,6 +76,8 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
   if((moduleOrder!==null&&(!Number.isInteger(moduleOrder)||moduleOrder<1||moduleOrder>draft.modules.length))||!text(assessment.title,180)||!text(assessment.description,3000)||!["quiz","project"].includes(String(assessment.assessment_type))||!Number.isInteger(assessment.passing_score)||Number(assessment.passing_score)<0||Number(assessment.passing_score)>100||!Number.isInteger(assessment.attempts_allowed)||Number(assessment.attempts_allowed)<1||Number(assessment.attempts_allowed)>10||!Array.isArray(assessment.questions)||assessment.questions.length<1||assessment.questions.length>8)return null;
   const slot=(moduleOrder===null?"final":String(moduleOrder))+":"+String(assessment.assessment_type);
   if(assessmentSlots.has(slot))return null;assessmentSlots.add(slot);
+  if(assessment.assessment_type==="quiz"&&(assessment.questions.length!==4||assessment.questions.some((q)=>!q||typeof q!=="object"||(q as Record<string,unknown>).question_type!=="multiple_choice")))return null;
+  if(assessment.assessment_type==="project"&&(assessment.questions.length!==1||!assessment.questions.every((q)=>q&&typeof q==="object"&&(q as Record<string,unknown>).question_type==="short_answer")))return null;
   const questions:AiQuestionDraft[]=[];
   for(const rawQuestion of assessment.questions){
    if(!rawQuestion||typeof rawQuestion!=="object"||Array.isArray(rawQuestion))return null;
