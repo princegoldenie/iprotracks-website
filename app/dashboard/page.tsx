@@ -13,6 +13,8 @@ export default async function DashboardPage() {
   const name = user.user_metadata?.full_name || user.email || "Learner";
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const canAdmin = Boolean(profile && ["academic_admin", "admin", "super_admin"].includes(profile.role));
+  // Administrative roles land in their governance workspace, not the learner dashboard.
+  if (profile && ["academic_admin", "admin", "super_admin"].includes(profile.role)) redirect("/admin");
   const canFinance = Boolean(profile && ["admin", "super_admin"].includes(profile.role));
   const canInstructor = Boolean(profile && staffRoles.includes(profile.role));
 
