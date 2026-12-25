@@ -7,6 +7,16 @@ const staffRoles = ["academic_admin", "admin", "super_admin"];
 const message = (value: string) => encodeURIComponent(value.slice(0, 180));
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+
+async function requireSuperAdmin() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (!profile || profile.role !== "super_admin") redirect("/admin?error=" + message("Only the IPPN Super Admin has final approval authority."));
+  return { supabase, user };
+}
+
 async function requireAcademicStaff() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -19,7 +29,7 @@ async function requireAcademicStaff() {
 }
 
 export async function approveCourseAction(formData: FormData) {
-  const { supabase, user } = await requireAcademicStaff();
+  const { supabase, user } = await requireSuperAdmin();
   const courseId = String(formData.get("courseId") ?? "");
   if (!uuidPattern.test(courseId)) redirect("/admin");
 
@@ -60,7 +70,7 @@ export async function returnCourseForRevisionAction(formData: FormData) {
 }
 
 export async function publishCourseAction(formData: FormData) {
-  const { supabase, user } = await requireAcademicStaff();
+  const { supabase, user } = await requireSuperAdmin();
   const courseId = String(formData.get("courseId") ?? "");
   if (!uuidPattern.test(courseId)) redirect("/admin");
 
@@ -83,7 +93,7 @@ export async function publishCourseAction(formData: FormData) {
 }
 
 export async function unpublishCourseAction(formData: FormData) {
-  const { supabase } = await requireAcademicStaff();
+  const { supabase } = await requireSuperAdmin();
   const courseId = String(formData.get("courseId") ?? "");
   if (!uuidPattern.test(courseId)) redirect("/admin");
 
@@ -142,7 +152,7 @@ export async function returnLessonForRevisionAction(formData: FormData) {
 async function requireFinanceAdmin() {
   const context = await requireAcademicStaff();
   const { data: profile } = await context.supabase.from("profiles").select("role").eq("id", context.user.id).maybeSingle();
-  if (!profile || !["admin", "super_admin"].includes(profile.role)) redirect("/admin");
+  if (!profile || profile.role !== "super_admin") redirect("/admin");
   return context;
 }
 
@@ -177,7 +187,7 @@ export async function rejectPaymentAction(formData: FormData) {
 }
 
 export async function approveAssessmentAction(formData: FormData) {
-  const { supabase, user } = await requireAcademicStaff();
+  const { supabase, user } = await requireSuperAdmin();
   const courseId = String(formData.get("courseId") ?? "");
   const assessmentId = String(formData.get("assessmentId") ?? "");
   if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");
@@ -211,7 +221,7 @@ export async function returnAssessmentForRevisionAction(formData: FormData) {
 }
 
 export async function publishAssessmentAction(formData: FormData) {
-  const { supabase, user } = await requireAcademicStaff();
+  const { supabase, user } = await requireSuperAdmin();
   const courseId = String(formData.get("courseId") ?? "");
   const assessmentId = String(formData.get("assessmentId") ?? "");
   if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");
@@ -227,7 +237,7 @@ export async function publishAssessmentAction(formData: FormData) {
 }
 
 export async function unpublishAssessmentAction(formData: FormData) {
-  const { supabase } = await requireAcademicStaff();
+  const { supabase } = await requireSuperAdmin();
   const courseId = String(formData.get("courseId") ?? "");
   const assessmentId = String(formData.get("assessmentId") ?? "");
   if (!uuidPattern.test(courseId) || !uuidPattern.test(assessmentId)) redirect("/admin");

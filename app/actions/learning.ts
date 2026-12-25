@@ -20,9 +20,51 @@ export async function markLessonCompleteAction(formData: FormData) {
   if (!enrollment || enrollment.status !== "active") redirect("/learning/" + courseId);
 
   const { data: lesson } = await supabase.from("lessons")
-    .select("id,status").eq("id", lessonId).eq("course_id", courseId)
+    .select("id,status,module_id,order_number").eq("id", lessonId).eq("course_id", courseId)
     .in("status", ["approved", "published"]).maybeSingle();
   if (!lesson) redirect("/learning/" + courseId + "?error=" + message("This lesson is not available in your enrolled course."));
+
+  // Use the verified lesson row above for module sequencing; do not let a second
+  // failed lookup silently skip prerequisite checks.
+  const lessonDetails = lesson;
+  if (lessonDetails.module_id) {
+    const { data: earlierLessons, error: earlierLessonsError } = await supabase.from("lessons")
+      .select("id").eq("course_id", courseId).eq("module_id", lessonDetails.module_id)
+      .in("status", ["approved", "published"]).lt("order_number", lessonDetails.order_number);
+    const earlierLessonIds = (earlierLessons || []).map((item) => item.id);
+    const { data: earlierProgress, error: earlierProgressError } = earlierLessonIds.length
+      ? await supabase.from("lesson_progress").select("lesson_id,completed").eq("user_id", user.id).in("lesson_id", earlierLessonIds)
+      : { data: [], error: null };
+    if (earlierLessonsError || earlierProgressError || earlierLessonIds.some((id) => !(earlierProgress || []).some((row) => row.lesson_id === id && row.completed))) {
+      redirect("/learning/" + courseId + "?error=" + message("Complete earlier lessons in this module before marking this lesson complete."));
+    }
+    const { data: modules, error: modulesError } = await supabase.from("course_modules").select("id,order_number")
+      .eq("course_id", courseId).order("order_number", { ascending: true });
+    if (modulesError || !modules?.length || !modules.some((item) => item.id === lessonDetails.module_id)) {
+      redirect("/learning/" + courseId + "?error=" + message("Module sequence could not be verified. Please try again."));
+    }
+    const moduleIndex = modules.findIndex((item) => item.id === lessonDetails.module_id);
+    if (moduleIndex > 0) {
+      const priorModuleIds = (modules || []).slice(0, moduleIndex).map((item) => item.id);
+      const { data: priorLessons, error: priorLessonsError } = await supabase.from("lessons").select("id")
+        .eq("course_id", courseId).in("module_id", priorModuleIds).in("status", ["approved", "published"]);
+      if (priorLessonsError) redirect("/learning/" + courseId + "?error=" + message("Earlier module lesson records could not be verified."));
+      const priorLessonIds = (priorLessons || []).map((item) => item.id);
+      const { data: priorProgress, error: priorProgressError } = priorLessonIds.length
+        ? await supabase.from("lesson_progress").select("lesson_id,completed").eq("user_id", user.id).in("lesson_id", priorLessonIds)
+        : { data: [] };
+      const lessonsComplete = !priorProgressError && priorLessonIds.every((id) => (priorProgress || []).some((row) => row.lesson_id === id && row.completed));
+      const { data: priorAssessments, error: priorAssessmentsError } = await supabase.from("assessments").select("id")
+        .eq("course_id", courseId).eq("status", "published").in("module_id", priorModuleIds);
+      if (priorAssessmentsError) redirect("/learning/" + courseId + "?error=" + message("Earlier module assessment records could not be verified."));
+      const priorAssessmentIds = (priorAssessments || []).map((item) => item.id);
+      const { data: priorAttempts, error: priorAttemptsError } = priorAssessmentIds.length
+        ? await supabase.from("assessment_attempts").select("assessment_id,status").eq("user_id", user.id).in("assessment_id", priorAssessmentIds)
+        : { data: [] };
+      const assessmentsPassed = !priorAttemptsError && priorAssessmentIds.every((id) => (priorAttempts || []).some((row) => row.assessment_id === id && row.status === "passed"));
+      if (!lessonsComplete || !assessmentsPassed) redirect("/learning/" + courseId + "?error=" + message("Complete all lessons and pass every published assessment in earlier modules before unlocking this module."));
+    }
+  }
 
   const { error } = await supabase.from("lesson_progress").upsert({
     user_id: user.id,

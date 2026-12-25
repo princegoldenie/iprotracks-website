@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - modernization/nextjs-foundation
+      - "feature/**"
   pull_request:
     branches:
       - main
+      - modernization/nextjs-foundation
   workflow_dispatch:
 
 permissions:

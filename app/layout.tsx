@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./experience.css";
+import "./account-experience.css";
+import GlobalPreferences from "./global-preferences";
 
 export const metadata: Metadata = {
   title: {
@@ -22,7 +25,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><GlobalPreferences />{children}</body>
     </html>
   );
 }

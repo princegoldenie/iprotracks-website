@@ -18,14 +18,15 @@ export async function enrollFreeCourseAction(formData: FormData) {
   const courseId = String(formData.get("courseId") ?? "");
   if (!uuidPattern.test(courseId)) redirect("/courses");
 
-  const { data: course } = await supabase.from("courses")
+  const { data: course, error: courseError } = await supabase.from("courses")
     .select("id,price,status").eq("id", courseId).eq("status", "published").maybeSingle();
-  if (!course || course.price !== 0) {
+  if (courseError || !course || course.price !== 0) {
     redirect("/courses/" + courseId + "?error=" + message("This course is not available for free enrollment."));
   }
 
-  const { data: existing } = await supabase.from("enrollments")
+  const { data: existing, error: existingError } = await supabase.from("enrollments")
     .select("id,status").eq("user_id", user.id).eq("course_id", courseId).maybeSingle();
+  if (existingError) redirect("/courses/" + courseId + "?error=" + message("Your enrollment status could not be verified. Please try again."));
   if (existing && ["active", "completed"].includes(existing.status)) {
     redirect("/learning/" + courseId);
   }
@@ -53,18 +54,20 @@ export async function submitCoursePaymentAction(formData: FormData) {
     redirect("/courses/" + courseId + "?error=" + message("Enter a valid transfer reference (4–150 characters)."));
   }
 
-  const { data: course } = await supabase.from("courses")
+  const { data: course, error: courseError } = await supabase.from("courses")
     .select("id,price,currency,status").eq("id", courseId).eq("status", "published").maybeSingle();
-  if (!course || course.price <= 0) {
+  if (courseError || !course || !Number.isFinite(Number(course.price)) || Number(course.price) <= 0) {
     redirect("/courses/" + courseId + "?error=" + message("This course is not available for paid enrollment."));
   }
 
-  const { data: enrollment } = await supabase.from("enrollments")
+  const { data: enrollment, error: enrollmentError } = await supabase.from("enrollments")
     .select("id,status").eq("user_id", user.id).eq("course_id", courseId).maybeSingle();
+  if (enrollmentError) redirect("/courses/" + courseId + "?error=" + message("Your enrollment status could not be verified. Please try again."));
   if (enrollment && ["active", "completed"].includes(enrollment.status)) redirect("/learning/" + courseId);
 
-  const { data: pending } = await supabase.from("payments")
+  const { data: pending, error: pendingError } = await supabase.from("payments")
     .select("id,status").eq("user_id", user.id).eq("course_id", courseId).eq("status", "pending").maybeSingle();
+  if (pendingError) redirect("/courses/" + courseId + "?error=" + message("Existing payment requests could not be verified. Please try again."));
   if (pending) {
     redirect("/courses/" + courseId + "?notice=" + message("A payment request is already awaiting verification."));
   }

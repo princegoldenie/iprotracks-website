@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {generateCourseOutlineAction,saveAiCourseDraftAction} from "@/app/actions/ai-course-creator";
 
 type Props={configured:boolean;providerName:"Gemini"|"Groq";privacyNote:string;initialError?:string};
@@ -10,14 +10,21 @@ export default function AiCourseCreatorForm({configured,providerName,privacyNote
  const [error,setError]=useState(initialError||"");
  const [notice,setNotice]=useState("");
  const [generating,setGenerating]=useState(false);
+ const [elapsedSeconds,setElapsedSeconds]=useState(0);
+ useEffect(()=>{if(!generating)return;setElapsedSeconds(0);const timer=setInterval(()=>setElapsedSeconds((s)=>s+1),1000);return()=>clearInterval(timer);},[generating]);
  async function handleGenerate(event:React.FormEvent<HTMLFormElement>){
-  event.preventDefault();setGenerating(true);setError("");setNotice("");
+  event.preventDefault();setGenerating(true);setError("");setNotice("");setElapsedSeconds(0);
   const formData=new FormData(event.currentTarget);
-  const result=await generateCourseOutlineAction(formData);
-  setGenerating(false);
-  if(!result.ok){setError(result.error);return;}
-  setDraftJson(JSON.stringify(result.draft,null,2));
-  setNotice("Outline generated. Review and edit the JSON draft before saving it to your course workspace.");
+  try{
+   const result=await generateCourseOutlineAction(formData);
+   if(!result.ok){setError(result.error);return;}
+   setDraftJson(JSON.stringify(result.draft,null,2));
+   setNotice("Outline generated successfully. Review and edit the JSON draft before saving it to your course workspace.");
+  }catch{
+   setError("The server connection was interrupted before ICC returned a result. Your course brief is still on this page. No course draft was saved. Please retry once; if it fails again, do not refresh or re-enter the brief—send IPPN support this exact message and the time of the attempt.");
+  }finally{
+   setGenerating(false);
+  }
  }
  return <div className="ai-course-creator-form-wrap">
   {!configured&&<div className="auth-alert ai-config-alert" role="status"><strong>{providerName} AI setup is still required.</strong><p>The selected provider API key is not configured for this deployment. Store it in Vercel environment variables (GEMINI_API_KEY or GROQ_API_KEY), never in this form or client-side code.</p></div>}
@@ -34,6 +41,7 @@ export default function AiCourseCreatorForm({configured,providerName,privacyNote
   <label>Reference material / specification text (optional)<textarea name="sourceBrief" rows={8} maxLength={4000} value={sourceBrief} onChange={(event)=>setSourceBrief(event.target.value)} placeholder="Paste key requirements, syllabus notes, or the relevant text from your reference document. Avoid confidential or personal data."/></label>
    <p className="ai-form-hint">This build accepts pasted reference text, TXT/Markdown imports, and server-side PDF/DOCX text extraction.</p>
    <button className="button-primary ai-generate-button" type="submit" disabled={!configured||generating}>{generating?"Generating course outline…":"Generate course outline"} <span>{generating?"…":"✦"}</span></button>
+   {generating&&<section className="ai-generation-progress" role="status" aria-live="polite"><div className="ai-generation-progress-heading"><strong>{elapsedSeconds>=100?"Still waiting for the AI provider":"AI is preparing your course outline"}</strong><span>{elapsedSeconds}s elapsed</span></div><div className="ai-generation-progress-track" aria-label="Generation in progress"><span/></div><p>{elapsedSeconds>=100?"This is taking longer than the expected 90-second provider window. The request has not returned a result yet; it may be delayed or stalled. Keep this page open a little longer. If it does not finish, check the Vercel function logs before retrying. Nothing is saved until a valid outline is returned and you explicitly save it.":"Your brief and uploaded specification are being processed. Provider requests can take up to 90 seconds. The animated bar indicates that the request is pending; it is not a completion percentage because the AI provider does not report progress. Please keep this page open."}</p></section>}
   </form>
   {draftJson&&<section className="authoring-panel ai-draft-review-panel"><div className="panel-eyebrow">AI OUTPUT · HUMAN REVIEW REQUIRED</div><h2>Review the generated draft</h2><p className="panel-description">Edit the JSON before saving. The draft is not published, learners cannot access it, and it still requires academic review.</p><form className="authoring-form" action={saveAiCourseDraftAction}><label>Course outline JSON<textarea className="ai-json-editor" name="draftJson" value={draftJson} onChange={(event)=>setDraftJson(event.target.value)} rows={24} maxLength={250000} required/></label><div className="ai-draft-actions"><button className="button-primary" type="submit">Save as course draft <span>↗</span></button><button className="button-quiet" type="button" onClick={()=>{setDraftJson("");setNotice("");setError("");}}>Clear generated draft</button></div></form></section>}
  </div>;

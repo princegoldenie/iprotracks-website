@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const authorRoles = ["instructor", "academic_admin", "admin", "super_admin"];
+const authorRoles = ["instructor", "instructional_designer", "academic_admin", "admin", "super_admin"];
 const notice = (value: string) => encodeURIComponent(value.slice(0, 180));
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -120,7 +120,7 @@ export async function submitCourseAction(formData: FormData) {
   const { data: course } = await supabase.from("courses")
     .select("id,status,instructor_id,description,learning_objectives")
     .eq("id",courseId).maybeSingle();
-  if (!course || course.status !== "draft" || (role === "instructor" && course.instructor_id !== user.id)) {
+  if (!course || course.status !== "draft" || (!["academic_admin", "admin", "super_admin"].includes(role) && course.instructor_id !== user.id)) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Only your editable draft course can be submitted."));
   }
   if ((course.description || "").trim().length < 50) {
@@ -142,11 +142,14 @@ export async function submitCourseAction(formData: FormData) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Complete each text lesson with substantive content and provide a secure video URL for video lessons."));
   }
 
-  const { data: assessments } = await supabase.from("assessments").select("id,status,assessment_type").eq("course_id",courseId);
+  const { data: assessments } = await supabase.from("assessments").select("id,status,assessment_type,module_id").eq("course_id",courseId);
   if (!assessments?.length) redirect("/instructor/courses/" + courseId + "?error=" + notice("Create at least one quiz or practical project and submit it for academic review before submitting the course."));
   if (assessments.some((assessment)=>!["approved","published"].includes(assessment.status))) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("All course assessments must be approved by academic staff before the course can be submitted."));
   }
+  const missingModuleAssessment=modules.find((module)=>!assessments.some((assessment)=>assessment.module_id===module.id&&assessment.assessment_type==="quiz")||!assessments.some((assessment)=>assessment.module_id===module.id&&assessment.assessment_type==="project"));
+  if(missingModuleAssessment)redirect("/instructor/courses/"+courseId+"?error="+notice("Each module needs its own approved quiz and practical project before course submission."));
+  if(!assessments.some((assessment)=>assessment.module_id===null&&assessment.assessment_type==="project"))redirect("/instructor/courses/"+courseId+"?error="+notice("Add an approved final course project (leave its module assignment set to Final course assessment)."));
   const assessmentIds=assessments.map((assessment)=>assessment.id);
   const {data:questions}=await supabase.from("assessment_questions").select("id,question_type").in("assessment_id",assessmentIds);
   if(!questions?.length)redirect("/instructor/courses/"+courseId+"?error="+notice("The course assessments must contain at least one question."));
@@ -221,7 +224,9 @@ export async function createAssessmentAction(formData: FormData) {
   const assessmentType = String(formData.get("assessmentType") ?? "quiz");
   const passingScore = Number(formData.get("passingScore") ?? 70);
   const attemptsAllowed = Number(formData.get("attemptsAllowed") ?? 3);
-  if (!uuidPattern.test(courseId)) redirect("/instructor");
+  const moduleIdRaw = String(formData.get("moduleId") ?? "").trim();
+  const moduleId = moduleIdRaw && moduleIdRaw !== "final" ? moduleIdRaw : null;
+  if (!uuidPattern.test(courseId) || (moduleId && !uuidPattern.test(moduleId))) redirect("/instructor");
   if (title.length < 3 || title.length > 180 || description.length > 3000 || !["quiz","project"].includes(assessmentType)) {
     redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("Check the assessment title, description, and type."));
   }
@@ -230,12 +235,15 @@ export async function createAssessmentAction(formData: FormData) {
   }
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!course || (role === "instructor" && (course.instructor_id !== user.id || !["draft","published"].includes(course.status)))) {
+  if (!course || (!["academic_admin", "admin", "super_admin"].includes(role) && (course.instructor_id !== user.id || !["draft","published"].includes(course.status)))) {
     redirect("/instructor");
   }
 
+  if (moduleId) { const {data:module}=await supabase.from("course_modules").select("id").eq("id",moduleId).eq("course_id",courseId).maybeSingle(); if(!module) redirect("/instructor/courses/"+courseId+"/assessments?error="+notice("Select a module belonging to this course.")); }
+
   const { data: assessment, error } = await supabase.from("assessments").insert({
     course_id: courseId,
+    module_id: moduleId,
     assessment_type: assessmentType,
     title,
     description: description || null,
@@ -270,7 +278,7 @@ export async function createAssessmentQuestionAction(formData: FormData) {
 
   const { data: assessment } = await supabase.from("assessments").select("id,course_id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!assessment || !course || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!assessment || !course || assessment.status !== "draft" || (!["academic_admin", "admin", "super_admin"].includes(role) && (course.instructor_id !== user.id || course.status !== "draft"))) {
     redirect("/instructor/courses/" + courseId + "/assessments?error=" + notice("This assessment is frozen or you do not have authoring access."));
   }
 
@@ -291,6 +299,93 @@ export async function createAssessmentQuestionAction(formData: FormData) {
     }
   }
   redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?notice=" + notice("Question saved to the assessment draft."));
+}
+
+
+export async function updateAssessmentAction(formData: FormData) {
+  const { supabase, user, role } = await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");
+  const assessmentId=String(formData.get("assessmentId")??"");
+  const title=String(formData.get("title")??"").trim();
+  const description=String(formData.get("description")??"").trim();
+  const assessmentType=String(formData.get("assessmentType")??"quiz");
+  const passingScore=Number(formData.get("passingScore")??70);
+  const attemptsAllowed=Number(formData.get("attemptsAllowed")??3);
+  const moduleIdRaw=String(formData.get("moduleId")??"").trim();const moduleId=moduleIdRaw&&moduleIdRaw!=="final"?moduleIdRaw:null;
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||(moduleId&&!uuidPattern.test(moduleId)))redirect("/instructor");
+  const target="/instructor/courses/"+courseId+"/assessments/"+assessmentId;
+  if(title.length<3||title.length>180||description.length>3000||!["quiz","project"].includes(assessmentType)||!Number.isInteger(passingScore)||passingScore<0||passingScore>100||!Number.isInteger(attemptsAllowed)||attemptsAllowed<1||attemptsAllowed>10)redirect(target+"?error="+notice("Check the title, description, assessment type, passing score, and attempts."));
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  const {data:assessment}=await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+  if(!course||!assessment||assessment.status!=="draft"||(!["academic_admin","admin","super_admin"].includes(role)&&(course.instructor_id!==user.id||!["draft","published"].includes(course.status))))redirect(target+"?error="+notice("Only an editable draft assessment can be changed."));
+  if(moduleId){const {data:module}=await supabase.from("course_modules").select("id").eq("id",moduleId).eq("course_id",courseId).maybeSingle();if(!module)redirect(target+"?error="+notice("Select a module belonging to this course."));}
+  const {data,error}=await supabase.from("assessments").update({title,description:description||null,assessment_type:assessmentType,module_id:moduleId,passing_score:passingScore,attempts_allowed:attemptsAllowed,updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("status","draft").select("id").maybeSingle();
+  if(error||!data)redirect(target+"?error="+notice("Assessment could not be updated."));
+  redirect(target+"?notice="+notice("Assessment details updated."));
+}
+
+export async function updateAssessmentQuestionAction(formData: FormData) {
+  const {supabase,user,role}=await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");const assessmentId=String(formData.get("assessmentId")??"");const questionId=String(formData.get("questionId")??"");
+  const prompt=String(formData.get("prompt")??"").trim();const questionType=String(formData.get("questionType")??"multiple_choice");const optionsText=String(formData.get("options")??"").trim();const correctAnswer=String(formData.get("correctAnswer")??"").trim();const points=Number(formData.get("points")??1);const orderNumber=Number(formData.get("orderNumber")??1);
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||!uuidPattern.test(questionId))redirect("/instructor");
+  const target="/instructor/courses/"+courseId+"/assessments/"+assessmentId;
+  if(prompt.length<3||prompt.length>5000||!["multiple_choice","short_answer"].includes(questionType)||!Number.isInteger(points)||points<1||points>100||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>1000)redirect(target+"?error="+notice("Check the question, type, points, and order."));
+  const options=questionType==="multiple_choice"?optionsText.split("\n").map(v=>v.trim()).filter(Boolean):[];
+  if(questionType==="multiple_choice"&&(options.length<2||options.length>8||options.some(v=>v.length>500)||!options.includes(correctAnswer)))redirect(target+"?error="+notice("Multiple-choice questions need 2–8 options and a correct answer matching one option."));
+  const {data:assessment}=await supabase.from("assessments").select("id,status,course_id").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if(!assessment||assessment.status!=="draft"||!course||(!["academic_admin","admin","super_admin"].includes(role)&&(course.instructor_id!==user.id||!["draft","published"].includes(course.status))))redirect(target+"?error="+notice("This question is frozen or you do not have authoring access."));
+  const {data,error}=await supabase.from("assessment_questions").update({prompt,question_type:questionType,options,points,order_number:orderNumber}).eq("id",questionId).eq("assessment_id",assessmentId).select("id").maybeSingle();
+  if(error||!data)redirect(target+"?error="+notice("Question could not be updated."));
+  if(questionType==="multiple_choice"){
+    const {error:keyError}=await supabase.from("assessment_answer_keys").upsert({question_id:questionId,correct_answer:correctAnswer},{onConflict:"question_id"});
+    if(keyError)redirect(target+"?error="+notice("Question was updated, but its answer key could not be saved. Please edit and retry."));
+  }else{
+    const {error:keyError}=await supabase.from("assessment_answer_keys").delete().eq("question_id",questionId);
+    if(keyError)redirect(target+"?error="+notice("Question was updated, but its obsolete answer key could not be removed."));
+  }
+  redirect(target+"?notice="+notice("Question updated."));
+}
+
+export async function deleteAssessmentQuestionAction(formData: FormData) {
+  const {supabase,user,role}=await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");const assessmentId=String(formData.get("assessmentId")??"");const questionId=String(formData.get("questionId")??"");
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId)||!uuidPattern.test(questionId))redirect("/instructor");
+  const target="/instructor/courses/"+courseId+"/assessments/"+assessmentId;
+  const {data:assessment}=await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  if(!assessment||assessment.status!=="draft"||!course||(!["admin","super_admin"].includes(role)&&( !["instructor","instructional_designer"].includes(role)||course.instructor_id!==user.id||!["draft","published"].includes(course.status))))redirect(target+"?error="+notice("Only questions in your editable draft assessments can be deleted."));
+  const {data,error}=await supabase.from("assessment_questions").delete().eq("id",questionId).eq("assessment_id",assessmentId).select("id").maybeSingle();
+  if(error||!data)redirect(target+"?error="+notice("Question could not be deleted."));
+  redirect(target+"?notice="+notice("Question deleted."));
+}
+
+export async function deleteAssessmentAction(formData: FormData) {
+  const {supabase,user,role}=await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");const assessmentId=String(formData.get("assessmentId")??"");
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(assessmentId))redirect("/instructor");
+  const target="/instructor/courses/"+courseId+"/assessments";
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  const {data:assessment}=await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+  const allowed=course&&assessment&&assessment.status==="draft"&&(["admin","super_admin"].includes(role)||(["instructor","instructional_designer"].includes(role)&&course.instructor_id===user.id&&course.status==="draft"));
+  if(!allowed)redirect(target+"?error="+notice("Only an assessment draft in your editable course can be deleted."));
+  const {data,error}=await supabase.from("assessments").delete().eq("id",assessmentId).eq("status","draft").select("id").maybeSingle();
+  if(error||!data)redirect(target+"?error="+notice("Assessment could not be deleted."));
+  redirect(target+"?notice="+notice("Assessment and its saved questions were deleted."));
+}
+
+export async function deleteLessonAction(formData: FormData) {
+  const {supabase,user,role}=await requireCourseAuthor();
+  const courseId=String(formData.get("courseId")??"");const lessonId=String(formData.get("lessonId")??"");
+  if(!uuidPattern.test(courseId)||!uuidPattern.test(lessonId))redirect("/instructor");
+  const target="/instructor/courses/"+courseId;
+  const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
+  const allowed=course&&(["admin","super_admin"].includes(role)||(["instructor","instructional_designer"].includes(role)&&course.instructor_id===user.id&&course.status==="draft"));
+  if(!allowed)redirect(target+"?error="+notice("Only lessons in your editable draft course can be deleted."));
+  const {data,error}=await supabase.from("lessons").delete().eq("id",lessonId).eq("course_id",courseId).select("id").maybeSingle();
+  if(error||!data)redirect(target+"?error="+notice("Lesson could not be deleted."));
+  redirect(target+"?notice="+notice("Lesson deleted."));
 }
 
 export async function updateCourseAction(formData: FormData) {
@@ -319,7 +414,7 @@ export async function updateCourseAction(formData: FormData) {
   }
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if (!course || (role==="instructor" && (course.instructor_id!==user.id || course.status!=="draft"))) {
+  if (!course || (!["academic_admin", "admin", "super_admin"].includes(role) && (course.instructor_id!==user.id || course.status!=="draft"))) {
     redirect("/instructor");
   }
 
@@ -346,7 +441,7 @@ export async function submitAssessmentForReviewAction(formData: FormData) {
 
   const { data: course } = await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
   const { data: assessment } = await supabase.from("assessments").select("id,status").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
-  if (!course || !assessment || assessment.status !== "draft" || (role === "instructor" && (course.instructor_id !== user.id || course.status !== "draft"))) {
+  if (!course || !assessment || assessment.status !== "draft" || (!["academic_admin", "admin", "super_admin"].includes(role) && (course.instructor_id !== user.id || course.status !== "draft"))) {
     redirect("/instructor/courses/" + courseId + "/assessments/" + assessmentId + "?error=" + notice("Assessment is not editable or you do not have authoring access."));
   }
 
@@ -373,7 +468,7 @@ export async function createCourseModuleAction(formData: FormData) {
   if(!uuidPattern.test(courseId))redirect("/instructor");
   if(title.length<2||title.length>180||description.length>2000||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>500)redirect("/instructor/courses/"+courseId+"?error="+notice("Check module title, description, and order number."));
   const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if(!course||(role==="instructor"&&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
+  if(!course||(!["academic_admin", "admin", "super_admin"].includes(role) &&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
   const {error}=await supabase.from("course_modules").insert({course_id:courseId,title,description:description||null,order_number:orderNumber});
   if(error)redirect("/instructor/courses/"+courseId+"?error="+notice("Module could not be saved. Check the module order number."));
   redirect("/instructor/courses/"+courseId+"?notice="+notice("Course module saved."));
@@ -386,7 +481,7 @@ export async function updateCourseModuleAction(formData: FormData) {
   if(!uuidPattern.test(courseId)||!uuidPattern.test(moduleId))redirect("/instructor");
   if(title.length<2||title.length>180||description.length>2000||!Number.isInteger(orderNumber)||orderNumber<1||orderNumber>500)redirect("/instructor/courses/"+courseId+"?error="+notice("Check module title, description, and order number."));
   const {data:course}=await supabase.from("courses").select("id,status,instructor_id").eq("id",courseId).maybeSingle();
-  if(!course||(role==="instructor"&&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
+  if(!course||(!["academic_admin", "admin", "super_admin"].includes(role) &&(course.instructor_id!==user.id||course.status!=="draft")))redirect("/instructor");
   const {data,error}=await supabase.from("course_modules").update({title,description:description||null,order_number:orderNumber,updated_at:new Date().toISOString()}).eq("id",moduleId).eq("course_id",courseId).select("id").maybeSingle();
   if(error||!data)redirect("/instructor/courses/"+courseId+"?error="+notice("Module could not be updated."));
   redirect("/instructor/courses/"+courseId+"?notice="+notice("Module details updated."));
