@@ -21,7 +21,7 @@ export default function AiCourseCreatorForm({configured,providerName,privacyNote
    setDraftJson(JSON.stringify(result.draft,null,2));
    setNotice("Outline generated successfully. Review and edit the JSON draft before saving it to your course workspace.");
   }catch{
-   setError("The generation request ended unexpectedly before a result was returned. Check your connection and the Vercel deployment logs before retrying; no course draft is saved automatically.");
+   setError("The server connection was interrupted before ICC returned a result. Your course brief is still on this page. No course draft was saved. Please retry once; if it fails again, do not refresh or re-enter the brief—send IPPN support this exact message and the time of the attempt.");
   }finally{
    setGenerating(false);
   }
