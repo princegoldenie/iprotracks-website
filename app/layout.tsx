@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./lesson-audio-reader.css";
 
 export const metadata: Metadata = {
   title: {
