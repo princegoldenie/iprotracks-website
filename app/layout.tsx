@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./experience.css";
 import "./account-experience.css";
+import "./lesson-audio-reader.css";
 import GlobalPreferences from "./global-preferences";
 
 export const metadata: Metadata = {
