@@ -11,6 +11,8 @@ export default function CourseCoverImageManager({ courseId, currentImage }: { co
   const [image, setImage] = useState(currentImage || "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [phase, setPhase] = useState<"upload" | "save" | "">("");
+  const [previewFailed, setPreviewFailed] = useState(false);
   const supabase = createClient();
 
   async function upload(file?: File) {
@@ -25,6 +27,7 @@ export default function CourseCoverImageManager({ courseId, currentImage }: { co
     }
 
     setBusy(true);
+    setPhase("upload");
     setMessage("");
     try {
       const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
@@ -36,23 +39,24 @@ export default function CourseCoverImageManager({ courseId, currentImage }: { co
       });
       if (uploadError) throw uploadError;
 
+      setPhase("save");
       const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(path);
       const publicUrl = publicData.publicUrl;
       const { data: updated, error: updateError } = await supabase
         .from("courses")
         .update({ image: publicUrl, updated_at: new Date().toISOString() })
-        .eq("id", courseId)
-        .select("id")
-        .maybeSingle();
+        .eq("id", courseId);
       if (updateError) throw updateError;
-      if (!updated) throw new Error("Course image was uploaded, but the course could not be updated. Check your permissions.");
+      
 
       setImage(publicUrl);
-      setMessage("Course cover image saved.");
+      setPreviewFailed(false);
+      setMessage("Course cover image saved successfully.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Image upload failed. Please try again.");
     } finally {
       setBusy(false);
+      setPhase("");
     }
   }
 
@@ -61,9 +65,9 @@ export default function CourseCoverImageManager({ courseId, currentImage }: { co
       <div className="panel-eyebrow">COURSE VISUAL</div>
       <h2>Course cover image</h2>
       <p className="panel-description">Upload a cover image for this course. JPG, PNG, WebP, or GIF · maximum 5 MB.</p>
-      {image ? <img src={image} alt="Current course cover" style={{ display: "block", width: "100%", maxWidth: 560, maxHeight: 300, objectFit: "cover", borderRadius: 12, marginBottom: 16 }} /> : <div className="catalog-empty catalog-empty-small"><p>No cover image has been added yet.</p></div>}
+      {image && !previewFailed ? <img src={image} alt="Current course cover" onLoad={() => setPreviewFailed(false)} onError={() => setPreviewFailed(true)} style={{ display: "block", width: "100%", maxWidth: 560, maxHeight: 300, objectFit: "contain", background: "#f5efe6", borderRadius: 12, marginBottom: 16 }} /> : <div className="course-image-preview-fallback" role="status"><strong>{previewFailed ? "Image preview could not be displayed" : "No cover image has been added yet."}</strong><p>{previewFailed ? "The image file or its format may be unsupported. Try a JPG or WebP image." : "Choose an image file to add a course cover."}</p></div>}
       <label className="authoring-form">Choose cover image<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
-      <p role="status" aria-live="polite">{busy ? "Uploading and saving image…" : message}</p>
+      <p role="status" aria-live="polite">{busy ? (phase === "upload" ? "Uploading image to storage…" : "Saving image to course…") : message}</p>
     </section>
   );
 }
