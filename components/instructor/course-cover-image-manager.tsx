@@ -42,12 +42,12 @@ export default function CourseCoverImageManager({ courseId, currentImage }: { co
       setPhase("save");
       const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(path);
       const publicUrl = publicData.publicUrl;
-      const { data: updated, error: updateError } = await supabase
+      const { error: updateError } = await supabase
         .from("courses")
         .update({ image: publicUrl, updated_at: new Date().toISOString() })
         .eq("id", courseId);
       if (updateError) throw updateError;
-      
+
 
       setImage(publicUrl);
       setPreviewFailed(false);
