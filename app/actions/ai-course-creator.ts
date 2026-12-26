@@ -256,27 +256,27 @@ export async function saveAiCourseDraftAction(formData:FormData):Promise<{ok:fal
  const draft=validateCourseDraft(parsed);
  if(!draft)return {ok:false,error:"Draft validation failed: "+explainDraftValidation(parsed)+" Nothing was saved."};
  const {data:course,error:courseError}=await supabase.from("courses").insert({title:draft.title,description:draft.description,category:draft.category,level:draft.level,duration_hours:draft.duration_hours,price:0,currency:"NGN",learning_objectives:draft.learning_objectives,instructor_id:user.id,status:"draft"}).select("id").single();
- if(courseError||!course)return {ok:false,error:"Course draft could not be created. Check your course author permissions."};
+ if(courseError||!course)return {ok:false,error:"Course draft could not be created: "+(courseError?.message||"No course row was returned.")};
  const rollback=async()=>{await supabase.from("courses").delete().eq("id",course.id);};
  const moduleRows=draft.modules.map((moduleDraft,index)=>({course_id:course.id,title:moduleDraft.title,description:moduleDraft.description,order_number:index+1}));
  const {data:modules,error:moduleError}=await supabase.from("course_modules").insert(moduleRows).select("id,order_number");
- if(moduleError||!modules||modules.length!==draft.modules.length){await rollback();return {ok:false,error:"Module creation failed. The partial course draft was rolled back."};}
+ if(moduleError||!modules||modules.length!==draft.modules.length){await rollback();return {ok:false,error:"Module creation failed: "+(moduleError?.message||"The database returned an incomplete module list.")+" The partial course draft was rolled back."};}
  const moduleMap=new Map(modules.map((moduleDraft)=>[moduleDraft.order_number,moduleDraft.id]));
  let globalLessonOrder=1;
  const lessonRows=draft.modules.flatMap((moduleDraft,index)=>moduleDraft.lessons.map((lesson)=>({course_id:course.id,module_id:moduleMap.get(index+1)||null,title:lesson.title,description:lesson.description,content:lesson.content,order_number:globalLessonOrder++,lesson_type:"text",status:"draft"})));
  const {error:lessonError}=await supabase.from("lessons").insert(lessonRows);
- if(lessonError){await rollback();return {ok:false,error:"Lesson creation failed. The partial course draft was rolled back."};}
+ if(lessonError){await rollback();return {ok:false,error:"Lesson creation failed: "+lessonError.message+" The partial course draft was rolled back."};}
  for(const assessment of draft.assessments){
   const assignedModuleId=assessment.module_order_number===null?null:moduleMap.get(assessment.module_order_number)||null;
   if(assessment.module_order_number!==null&&!assignedModuleId){await rollback();return {ok:false,error:"Assessment-to-module mapping failed. The partial course draft was rolled back."};}
   const {data:assessmentRow,error:assessmentError}=await supabase.from("assessments").insert({course_id:course.id,module_id:assignedModuleId,assessment_type:assessment.assessment_type,title:assessment.title,description:assessment.description,passing_score:assessment.passing_score,attempts_allowed:assessment.attempts_allowed,status:"draft",created_by:user.id}).select("id").single();
-  if(assessmentError||!assessmentRow){await rollback();return {ok:false,error:"Assessment creation failed. The partial course draft was rolled back."};}
+  if(assessmentError||!assessmentRow){await rollback();return {ok:false,error:"Assessment creation failed: "+(assessmentError?.message||"No assessment row was returned.")+" The partial course draft was rolled back."};}
   for(const question of assessment.questions){
    const {data:questionRow,error:questionError}=await supabase.from("assessment_questions").insert({assessment_id:assessmentRow.id,prompt:question.prompt,question_type:question.question_type,options:question.options,points:question.points,order_number:question.order_number}).select("id").single();
-   if(questionError||!questionRow){await rollback();return {ok:false,error:"Assessment question creation failed. The partial course draft was rolled back."};}
+   if(questionError||!questionRow){await rollback();return {ok:false,error:"Assessment question creation failed: "+(questionError?.message||"No question row was returned.")+" The partial course draft was rolled back."};}
    if(question.question_type==="multiple_choice"){
     const {error:keyError}=await supabase.from("assessment_answer_keys").insert({question_id:questionRow.id,correct_answer:question.correct_answer});
-    if(keyError){await rollback();return {ok:false,error:"Answer-key creation failed. The partial course draft was rolled back."};}
+    if(keyError){await rollback();return {ok:false,error:"Answer-key creation failed: "+keyError.message+" The partial course draft was rolled back."};}
    }
   }
  }
