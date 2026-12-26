@@ -37,6 +37,63 @@ async function requireCourseCreator(){
  return {supabase,user,role:profile.role};
 }
 
+function explainDraftValidation(value:unknown):string{
+ if(!value||typeof value!=="object"||Array.isArray(value))return "The JSON root must be a course object.";
+ const d=value as Record<string,unknown>;const validText=(v:unknown,max:number)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
+ if(!validText(d.title,120))return "Course title is missing or longer than 120 characters.";
+ if(!validText(d.description,2000))return "Course description is missing or longer than 2,000 characters.";
+ if(!validText(d.category,120))return "Course category is missing or invalid.";
+ if(!validText(d.level,80))return "Course level is missing or invalid.";
+ if(!Number.isInteger(d.duration_hours)||Number(d.duration_hours)<1||Number(d.duration_hours)>2000)return "Estimated learning hours must be a whole number from 1 to 2,000.";
+ if(!Array.isArray(d.learning_objectives)||d.learning_objectives.length<3||d.learning_objectives.length>20)return "Course must have 3–20 learning objectives.";
+ if(!d.learning_objectives.every((x)=>validText(x,300)))return "One or more learning objectives are blank or exceed 300 characters.";
+ if(!Array.isArray(d.modules)||d.modules.length<1||d.modules.length>30)return "Course must contain between 1 and 30 modules.";
+ let lessons=0;const orders=new Set<number>();
+ for(let i=0;i<d.modules.length;i++){const m=d.modules[i] as Record<string,unknown>;
+  if(!m||typeof m!=="object"||Array.isArray(m))return "Module "+(i+1)+" is malformed.";
+  if(!validText(m.title,180))return "Module "+(i+1)+" title is blank or too long.";
+  if(!validText(m.description,2000))return "Module "+(i+1)+" description is blank or too long.";
+  if(!Array.isArray(m.lessons)||m.lessons.length<1||m.lessons.length>8)return "Module "+(i+1)+" must contain 1–8 lessons.";
+  for(let j=0;j<m.lessons.length;j++){const l=m.lessons[j] as Record<string,unknown>;
+   if(!l||typeof l!=="object"||Array.isArray(l))return "Module "+(i+1)+", lesson "+(j+1)+" is malformed.";
+   if(!validText(l.title,160))return "Module "+(i+1)+", lesson "+(j+1)+" title is blank or too long.";
+   if(!validText(l.description,1000))return "Module "+(i+1)+", lesson "+(j+1)+" description is blank or too long.";
+   if(!validText(l.content,50000)||String(l.content).trim().length<50)return "Module "+(i+1)+", lesson "+(j+1)+" needs at least 50 characters of lesson content (and must be ≤50,000).";
+   const order=Number(l.order_number);if(!Number.isInteger(order)||order<1||order>500||orders.has(order))return "Lesson order numbers must be unique whole numbers from 1 to 500.";
+   orders.add(order);lessons++;
+  }
+ }
+ if(lessons>120)return "Course exceeds the maximum of 120 lessons.";
+ if(!Array.isArray(d.assessments)||d.assessments.length!==d.modules.length*2+2)return "Expected "+(d.modules.length*2+2)+" assessments (one quiz and one project per module, plus two final assessments); received "+(Array.isArray(d.assessments)?d.assessments.length:0)+".";
+ const slots=new Set<string>();
+ for(let i=0;i<d.assessments.length;i++){const a=d.assessments[i] as Record<string,unknown>;
+  if(!a||typeof a!=="object"||Array.isArray(a))return "Assessment "+(i+1)+" is malformed.";
+  const mo=a.module_order_number===null?null:Number(a.module_order_number);
+  if(mo!==null&&(!Number.isInteger(mo)||mo<1||mo>d.modules.length))return "Assessment "+(i+1)+" has an invalid module link. Use module_order_number 1.."+d.modules.length+" or null for final.";
+  if(!validText(a.title,180))return "Assessment "+(i+1)+" title is blank or too long.";
+  if(!validText(a.description,3000))return "Assessment "+(i+1)+" description is blank or too long.";
+  if(!["quiz","project"].includes(String(a.assessment_type)))return "Assessment "+(i+1)+" type must be quiz or project.";
+  if(!Number.isInteger(a.passing_score)||Number(a.passing_score)<0||Number(a.passing_score)>100)return "Assessment "+(i+1)+" passing score must be 0–100.";
+  if(!Number.isInteger(a.attempts_allowed)||Number(a.attempts_allowed)<1||Number(a.attempts_allowed)>10)return "Assessment "+(i+1)+" attempts must be 1–10.";
+  if(!Array.isArray(a.questions)||a.questions.length<1||a.questions.length>8)return "Assessment "+(i+1)+" must contain 1–8 questions.";
+  const slot=(mo===null?"final":String(mo))+":"+String(a.assessment_type);if(slots.has(slot))return "Duplicate assessment slot: "+slot+".";slots.add(slot);
+  if(a.assessment_type==="quiz"&&(a.questions.length!==4||a.questions.some((q)=>!q||typeof q!=="object"||(q as Record<string,unknown>).question_type!=="multiple_choice")))return "Assessment "+(i+1)+" quiz must have exactly four multiple-choice questions.";
+  if(a.assessment_type==="project"&&(a.questions.length!==1||!a.questions.every((q)=>q&&typeof q==="object"&&(q as Record<string,unknown>).question_type==="short_answer")))return "Assessment "+(i+1)+" project must have exactly one short-answer deliverable.";
+  for(let j=0;j<a.questions.length;j++){const q=a.questions[j] as Record<string,unknown>;
+   if(!q||typeof q!=="object"||Array.isArray(q))return "Assessment "+(i+1)+", question "+(j+1)+" is malformed.";
+   if(!validText(q.prompt,5000))return "Assessment "+(i+1)+", question "+(j+1)+" prompt is blank or too long.";
+   if(!["multiple_choice","short_answer"].includes(String(q.question_type)))return "Assessment "+(i+1)+", question "+(j+1)+" has an invalid question type.";
+   if(!Number.isInteger(q.points)||Number(q.points)<1||Number(q.points)>100)return "Assessment "+(i+1)+", question "+(j+1)+" points must be 1–100.";
+   if(!Number.isInteger(q.order_number)||Number(q.order_number)<1||Number(q.order_number)>1000)return "Assessment "+(i+1)+", question "+(j+1)+" order number must be 1–1,000.";
+   const options=Array.isArray(q.options)&&q.options.every((o)=>validText(o,500))?q.options as string[]:[];
+   const answer=typeof q.correct_answer==="string"?q.correct_answer.trim():"";
+   if(q.question_type==="multiple_choice"&&(options.length<2||options.length>8||!options.includes(answer)))return "Assessment "+(i+1)+", question "+(j+1)+" needs 2–8 options and an answer key matching one option.";
+  }
+ }
+ for(let i=1;i<=d.modules.length;i++)if(!slots.has(i+":quiz")||!slots.has(i+":project"))return "Module "+i+" is missing its required quiz or practical project assessment.";
+ if(!slots.has("final:quiz")||!slots.has("final:project"))return "The final course quiz or capstone project is missing.";
+ return "The course draft failed an additional validation check. Please share this message with the technical lead.";
+}
 function validateCourseDraft(value:unknown):AiCourseDraft|null{
  if(!value||typeof value!=="object"||Array.isArray(value))return null;
  const draft=value as Record<string,unknown>;
@@ -197,7 +254,7 @@ export async function saveAiCourseDraftAction(formData:FormData):Promise<{ok:fal
  if(raw.length<20||raw.length>750000)return {ok:false,error:"Draft JSON is empty or exceeds the size limit."};
  let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return {ok:false,error:"Draft JSON is not valid. Correct it in the editor and try again."};}
  const draft=validateCourseDraft(parsed);
- if(!draft)return {ok:false,error:"Draft does not meet course/module/lesson/assessment validation rules. Nothing was saved."};
+ if(!draft)return {ok:false,error:"Draft validation failed: "+explainDraftValidation(parsed)+" Nothing was saved."};
  const {data:course,error:courseError}=await supabase.from("courses").insert({title:draft.title,description:draft.description,category:draft.category,level:draft.level,duration_hours:draft.duration_hours,price:0,currency:"NGN",learning_objectives:draft.learning_objectives,instructor_id:user.id,status:"draft"}).select("id").single();
  if(courseError||!course)return {ok:false,error:"Course draft could not be created. Check your course author permissions."};
  const rollback=async()=>{await supabase.from("courses").delete().eq("id",course.id);};
