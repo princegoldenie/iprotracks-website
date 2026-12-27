@@ -39,14 +39,15 @@ export async function POST(request:Request){
  const {data:quota,error:quotaError}=await supabase.rpc("consume_lms_assistant_quota");
  if(quotaError)return NextResponse.json({error:"The assistant quota could not be checked securely."},{status:503});
  if(quota!=="allowed")return NextResponse.json({error:"You have reached the assistant rate limit. Try again in a minute."},{status:429});
+ const lessonStatuses=role==="student"?["approved","published"]:["draft","submitted","approved","published"];
  const {data:course}=await supabase.from("courses").select("title,description").eq("id",courseId).maybeSingle();
  const lastQuestion=messages[messages.length-1].content;
  const searchTerms=Array.from(new Set(lastQuestion.toLowerCase().match(/[a-z0-9]{4,}/g)||[])).slice(0,6);
- const {data:lessonIndex,error:lessonIndexError}=await supabase.from("lessons").select("id,title,description,order_number").eq("course_id",courseId).in("status",["approved","published"]).order("order_number",{ascending:true}).limit(50);
+ const {data:lessonIndex,error:lessonIndexError}=await supabase.from("lessons").select("id,title,description,order_number").eq("course_id",courseId).in("status",lessonStatuses).order("order_number",{ascending:true}).limit(50);
  if(lessonIndexError)return NextResponse.json({error:"Course material could not be loaded securely."},{status:503});
  const rankedLessons=(lessonIndex||[]).map(lesson=>{const title=(lesson.title||"").toLowerCase();const description=(lesson.description||"").toLowerCase();const relevance=searchTerms.reduce((score,term)=>score+(title.includes(term)?3:description.includes(term)?1:0),0);return {...lesson,relevance};}).sort((a,b)=>b.relevance-a.relevance||(a.order_number??0)-(b.order_number??0)).slice(0,6);
  const lessonIds=rankedLessons.map(lesson=>lesson.id);
- const {data:lessons,error:lessonError}=lessonIds.length?await supabase.from("lessons").select("id,title,description,content,module_id,order_number").in("id",lessonIds).in("status",["approved","published"]):{data:[],error:null};
+ const {data:lessons,error:lessonError}=lessonIds.length?await supabase.from("lessons").select("id,title,description,content,module_id,order_number").in("id",lessonIds).in("status",lessonStatuses):{data:[],error:null};
  if(lessonError)return NextResponse.json({error:"Relevant course material could not be loaded securely."},{status:503});
  const lessonOrder=new Map(rankedLessons.map((lesson,index)=>[lesson.id,index]));
  const context=(lessons||[]).sort((a,b)=>(lessonOrder.get(a.id)??0)-(lessonOrder.get(b.id)??0)).map(lesson=>"LESSON: "+lesson.title+"\n"+(lesson.description||"")+"\n"+String(lesson.content||"").slice(0,3500)).join("\n\n").slice(0,20000);
