@@ -17,7 +17,7 @@ export default function LmsAssistantChat({courses,role}:{courses:Course[];role:s
   const next=[...messages,{role:"user" as const,content}];
   setMessages(next);setDraft("");setError("");setBusy(true);
   try{
-   const response=await fetch("/api/lms-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({courseId,messages:next.slice(-8)})});
+   const response=await fetch("/api/lms-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({courseId,messages:next.slice(-8).map(message=>({...message,content:message.content.slice(0,1800)}))})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Assistant unavailable.");
    setMessages([...next,{role:"assistant",content:data.answer}]);
