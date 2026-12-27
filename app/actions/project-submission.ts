@@ -68,8 +68,8 @@ export async function submitProjectPdfAction(formData:FormData){
    }
   }catch{/* Submission remains safely queued for academic review if AI evaluation fails. */}
  }
- const {error:insertError}=await (supabase as any).from("project_submissions").insert({assessment_id:assessmentId,user_id:user.id,enrollment_id:enrollment.id,attempt_number:attemptNumber,storage_path:storagePath,original_filename:file.name.slice(0,255),mime_type:"application/pdf",file_size_bytes:file.size,status:aiScore===null?"submitted":"ai_reviewed",ai_score:aiScore,ai_feedback:aiFeedback,ai_criteria_scores:criteria,ai_confidence:confidence,ai_model:model,review_required:true});
- if(insertError){await supabase.storage.from(bucket).remove([storagePath]);redirect("/assessment/"+assessmentId+"?error="+notice("Your submission could not be recorded. Please retry."));}
+ const {data:submissionId,error:insertError}=await (supabase as any).rpc("submit_project_submission",{target_assessment_id:assessmentId,target_storage_path:storagePath,target_original_filename:file.name.slice(0,255),target_file_size_bytes:file.size,target_ai_score:aiScore,target_ai_feedback:aiFeedback,target_ai_criteria_scores:criteria,target_ai_confidence:confidence,target_ai_model:model});
+ if(insertError||!submissionId){await supabase.storage.from(bucket).remove([storagePath]);redirect("/assessment/"+assessmentId+"?error="+notice(insertError?.message||"Your submission could not be recorded. Please retry."));}
  redirect("/assessment/"+assessmentId+"?notice="+notice(aiScore===null?"Your PDF was securely submitted. It is queued for academic review.":"Your PDF was evaluated by the AI assistant and is awaiting academic review. The AI score is provisional."));
 }
 
