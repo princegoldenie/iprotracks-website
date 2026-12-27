@@ -1,0 +1,51 @@
+import Link from "next/link";
+import {redirect,notFound} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import DownloadCourseHandbookButton from "./download-button";
+
+type Props={params:Promise<{courseId:string}>};
+function inlineHtml(value:string){
+ const escaped=value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+ return escaped.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/_(.+?)_/g,"<em>$1</em>").replace(/`(.+?)`/g,"<code>$1</code>");
+}
+function tableCells(line:string){return line.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map((cell)=>cell.trim());}
+function renderContent(content:string){
+ const lines=content.split("\n");const output:React.ReactNode[]=[];
+ for(let index=0;index<lines.length;index++){
+  const value=lines[index].trim();
+  if(!value){output.push(<div className="handbook-space" key={index}/>);continue;}
+  if(value.startsWith("|")&&index+1<lines.length&&/^\|?\s*:?-{2,}/.test(lines[index+1].trim())){
+   const headers=tableCells(value);index+=2;const rows:string[][]=[];
+   while(index<lines.length&&lines[index].trim().startsWith("|")){rows.push(tableCells(lines[index]));index++;}index--;
+   output.push(<div className="handbook-table-wrap" key={index}><table className="handbook-table"><thead><tr>{headers.map((cell,i)=><th key={i} dangerouslySetInnerHTML={{__html:inlineHtml(cell)}}/>)}</tr></thead><tbody>{rows.map((row,ri)=><tr key={ri}>{headers.map((_,ci)=><td key={ci} dangerouslySetInnerHTML={{__html:inlineHtml(row[ci]||"")}}/>)}</tr>)}</tbody></table></div>);continue;
+  }
+  if(/^###\s+/.test(value)){output.push(<h3 className="handbook-subheading" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value.replace(/^###\s+/,""))}}/>);continue;}
+  if(/^##\s+/.test(value)){output.push(<h2 className="handbook-heading" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value.replace(/^##\s+/,""))}}/>);continue;}
+  if(/^#\s+/.test(value)){output.push(<h2 className="handbook-heading" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value.replace(/^#\s+/,""))}}/>);continue;}
+  if(/^[-*]\s+/.test(value)){output.push(<p className="handbook-bullet" key={index} dangerouslySetInnerHTML={{__html:"• "+inlineHtml(value.replace(/^[-*]\s+/,""))}}/>);continue;}
+  if(/^\d+[.)]\s+/.test(value)){output.push(<p className="handbook-bullet" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value)}}/>);continue;}
+  if(/^:::\s*(concept|explanation|example|case-study|practice|reflection|caution|important|takeaway|summary|knowledge-check|answer-key)\s*$/i.test(value)){output.push(<h3 className="handbook-subheading" key={index}>{value.replace(/^:::\s*/,"").replace(/-/, " ").toUpperCase()}</h3>);continue;}
+  if(value===":::"){continue;}
+  output.push(<p className="handbook-paragraph" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value)}}/>);
+ }
+ return output;
+}
+export default async function CourseHandbookPage({params}:Props){
+ const {courseId}=await params;const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;if(!uuid.test(courseId))notFound();
+ const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
+ const {data:enrollment}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",courseId).maybeSingle();if(!enrollment||!["active","completed"].includes(enrollment.status))redirect("/courses/"+courseId+"?error="+encodeURIComponent("An active enrollment is required to download the course handbook."));
+ const {data:course}=await supabase.from("courses").select("id,title,description,category,level,status").eq("id",courseId).maybeSingle();if(!course)notFound();
+ const {data:modules,error:moduleError}=await supabase.from("course_modules").select("id,title,description,order_number").eq("course_id",courseId).order("order_number",{ascending:true});if(moduleError)notFound();
+ const {data:lessons,error:lessonError}=await supabase.from("lessons").select("id,module_id,title,description,content,order_number,status").eq("course_id",courseId).in("status",["approved","published"]).order("order_number",{ascending:true});if(lessonError||!lessons?.length)notFound();
+ const publishedModules=(modules||[]).map(module=>({...module,lessons:(lessons||[]).filter(lesson=>lesson.module_id===module.id)})).filter(module=>module.lessons.length>0);
+ const standalone=(lessons||[]).filter(lesson=>!lesson.module_id);
+ const {data:assessments,error:assessmentError}=await supabase.from("assessments").select("id,title,description,assessment_type,module_id,passing_score").eq("course_id",courseId).eq("status","published").eq("assessment_type","quiz").order("created_at",{ascending:true});if(assessmentError)notFound();
+ const assessmentIds=(assessments||[]).map(a=>a.id);
+ const {data:questions,error:questionsError}=assessmentIds.length?await supabase.from("assessment_questions").select("id,assessment_id,prompt,question_type,options,order_number,points").in("assessment_id",assessmentIds).order("order_number",{ascending:true}):{data:[],error:null};if(questionsError)notFound();
+ const questionIds=(questions||[]).map(q=>q.id);
+ const {data:keys,error:keyError}=questionIds.length?await supabase.from("assessment_answer_keys").select("question_id,correct_answer,explanation").in("question_id",questionIds):{data:[],error:null};if(keyError)notFound();
+ const keyMap=new Map((keys||[]).map(k=>[k.question_id,k]));
+ const quizAssessments=(assessments||[]).map(a=>({...a,questions:(questions||[]).filter(q=>q.assessment_id===a.id)})).filter(a=>a.questions.length>0);
+ const renderQuiz=(assessment:{id:string;title:string;description:string|null;assessment_type:string;module_id:string|null;passing_score:number;questions:{id:string;prompt:string;question_type:string;options:unknown;order_number:number;points:number}[]})=><section className="handbook-assessment" key={assessment.id}><div className="handbook-lesson-kicker">KNOWLEDGE CHECK · PASS MARK {assessment.passing_score}%</div><h2 className="handbook-heading">{assessment.title}</h2>{assessment.description&&<p className="handbook-paragraph">{assessment.description}</p>}{assessment.questions.map((q,i)=>{const key=keyMap.get(q.id);const options=Array.isArray(q.options)?q.options.filter((o):o is string=>typeof o==="string"):[];return <article className="handbook-quiz-question" key={q.id}><p><strong>{String(i+1).padStart(2,"0")} · {q.prompt}</strong> <small>({q.points} point{q.points===1?"":"s"})</small></p>{options.length>0&&<ol className="handbook-quiz-options">{options.map((option,oi)=><li key={oi}>{option}</li>)}</ol>}<div className="handbook-answer-key"><strong>Answer key:</strong> {key?.correct_answer||"Instructor grading required."}{key?.explanation&&<p><strong>Explanation:</strong> {key.explanation}</p>}</div></article>})}</section>;
+ return <main className="module-handbook-shell"><nav className="module-handbook-toolbar"><Link className="header-cta" href={"/learning/"+courseId}>Back to course</Link><DownloadCourseHandbookButton/></nav><article className="module-handbook-document"><header className="module-handbook-cover"><div className="handbook-brand">IPPN GLOBAL ACADEMY <span>· iProTracks</span></div><div className="handbook-rule"/><p className="handbook-kicker">COMPLETE COURSE LEARNING HANDBOOK</p><h1>{course.title}</h1><p className="handbook-course-title">{course.category||"IPPN Global Academy"}{course.level?" · "+course.level:""}</p>{course.description&&<p className="handbook-module-description">{course.description}</p>}<p className="handbook-module-number">{publishedModules.length} MODULES · {lessons.length} LESSONS · QUIZZES AND ANSWER KEYS INCLUDED</p><div className="handbook-rule handbook-rule-bottom"/><p className="handbook-tagline">Learn Anytime Anywhere - While Earning</p></header><section className="handbook-contents"><h2>Course contents</h2><p>{publishedModules.length} module{publishedModules.length===1?"":"s"} · {lessons.length} lesson{lessons.length===1?"":"s"} · {quizAssessments.length} quiz assessment{quizAssessments.length===1?"":"s"}</p><ol>{publishedModules.map(module=><li key={module.id}><strong>Module {String(module.order_number).padStart(2,"0")}: {module.title}</strong><ol>{module.lessons.map(lesson=><li key={lesson.id}>{lesson.title}</li>)}</ol></li>)}{standalone.length>0&&<li><strong>Additional lessons</strong><ol>{standalone.map(lesson=><li key={lesson.id}>{lesson.title}</li>)}</ol></li>}{quizAssessments.filter(a=>!a.module_id).map(a=><li key={a.id}>Final quiz: {a.title}</li>)}</ol></section>{publishedModules.map(module=><section className="handbook-module-section" key={module.id}><header className="handbook-module-cover"><div className="handbook-lesson-kicker">MODULE {String(module.order_number).padStart(2,"0")}</div><h1>{module.title}</h1>{module.description&&<p className="handbook-module-description">{module.description}</p>}<p className="handbook-course-title">{course.title}</p></header>{module.lessons.map((lesson,index)=><section className="handbook-lesson" key={lesson.id}><div className="handbook-lesson-kicker">LESSON {String(index+1).padStart(2,"0")}</div><h1>{lesson.title}</h1>{lesson.description&&<p className="handbook-lesson-description">{lesson.description}</p>}<div className="handbook-lesson-content">{renderContent(lesson.content||"")}</div></section>)}{quizAssessments.filter(a=>a.module_id===module.id).map(renderQuiz)}</section>)}{standalone.map((lesson,index)=><section className="handbook-lesson" key={lesson.id}><div className="handbook-lesson-kicker">ADDITIONAL LESSON {String(index+1).padStart(2,"0")}</div><h1>{lesson.title}</h1>{lesson.description&&<p className="handbook-lesson-description">{lesson.description}</p>}<div className="handbook-lesson-content">{renderContent(lesson.content||"")}</div></section>)}{quizAssessments.filter(a=>!a.module_id).map(renderQuiz)}<footer className="module-handbook-footer"><div className="handbook-rule"/><strong>IPPN GLOBAL ACADEMY</strong><p>Blazing The Trail</p><small>Complete course learning material · {course.title}</small><p>Practical learning with purpose. Learn. Earn. Innovate. Network. Lead. Impact.</p></footer></article></main>;
+}
