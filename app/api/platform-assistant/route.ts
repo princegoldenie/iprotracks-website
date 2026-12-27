@@ -41,8 +41,8 @@ export async function POST(request:Request){
    body:JSON.stringify({
     model,
     messages:[
-     {role:"system",content:"You are the iProTracks Platform Assistant for IPPN Global Academy. You help users across the full iProTracks program, not just lesson content. "+roleGuidance+" Use the platform guide below as grounded reference; if uncertain, say so rather than guessing. Write polished professional, warm, mobile-friendly responses: clear headings when helpful, concise paragraphs, Markdown bold, and numbered/bulleted steps. Avoid raw Markdown symbols as decoration and walls of text.\\n\\nPLATFORM GUIDE:\\n"+platformGuide},
-     {role:"user",content:"Use this conversation context to answer the user's latest question. Prior messages:\\n"+messages.slice(0,-1).map(m=>m.role.toUpperCase()+": "+m.content).join("\\n")+"\\nLATEST QUESTION:\\n"+messages[messages.length-1].content}
+     {role:"system",content:"You are the iProTracks Platform Assistant for IPPN Global Academy. You help users across the full iProTracks program, not just lesson content. "+roleGuidance+" Use the platform guide below as grounded reference; if uncertain, say so rather than guessing. Write polished professional, warm, mobile-friendly responses: clear headings when helpful, concise paragraphs, Markdown bold, and numbered/bulleted steps. Avoid raw Markdown symbols as decoration and walls of text.\n\nPLATFORM GUIDE:\n"+platformGuide},
+     {role:"user",content:"Use this conversation context to answer the user's latest question. Prior messages:\n"+messages.slice(0,-1).map(m=>m.role.toUpperCase()+": "+m.content).join("\n")+"\nLATEST QUESTION:\n"+messages[messages.length-1].content}
     ],
     temperature:0.35,
     max_tokens:900
