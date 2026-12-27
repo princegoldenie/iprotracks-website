@@ -15,8 +15,13 @@ export default async function LmsAssistantPage(){
   const {data:enrollments}=await supabase.from("enrollments").select("course_id,courses(id,title)").eq("user_id",user.id).in("status",["active","completed"]);
   courses=(enrollments||[]).map((e)=>e.courses as unknown as {id:string;title:string}|null).filter((c):c is {id:string;title:string}=>Boolean(c));
  }else if(role==="instructor"||role==="instructional_designer"){
-  const {data}=await supabase.from("courses").select("id,title").eq("instructor_id",user.id).order("title");
-  courses=data||[];
+  const [{data:owned},{data:authorizations}]=await Promise.all([
+   supabase.from("courses").select("id,title").eq("instructor_id",user.id),
+   supabase.from("grader_authorizations").select("course_id").eq("user_id",user.id).eq("status","active").is("revoked_at",null)
+  ]);
+  const courseIds=Array.from(new Set([...(owned||[]).map(course=>course.id),...(authorizations||[]).map(authorization=>authorization.course_id)]));
+  const {data:accessibleCourses}=courseIds.length?await supabase.from("courses").select("id,title").in("id",courseIds).order("title"):{data:[]};
+  courses=accessibleCourses||[];
  }else if(["academic_admin","admin","super_admin"].includes(role)){
   const {data}=await supabase.from("courses").select("id,title").order("title").limit(100);
   courses=data||[];
