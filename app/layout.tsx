@@ -4,6 +4,8 @@ import "./experience.css";
 import "./account-experience.css";
 import "./lesson-audio-reader.css";
 import "./lms-assistant.css";
+import "./floating-lms-assistant.css";
+import FloatingLmsAssistant from "@/components/learning/floating-lms-assistant";
 import GlobalPreferences from "./global-preferences";
 
 export const metadata: Metadata = {
@@ -27,7 +29,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><GlobalPreferences />{children}</body>
+      <body><GlobalPreferences />{children}<FloatingLmsAssistant /></body>
     </html>
   );
 }
