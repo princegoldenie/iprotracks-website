@@ -3,6 +3,7 @@ import "./globals.css";
 import "./experience.css";
 import "./account-experience.css";
 import "./lesson-audio-reader.css";
+import "./lms-assistant.css";
 import GlobalPreferences from "./global-preferences";
 
 export const metadata: Metadata = {
