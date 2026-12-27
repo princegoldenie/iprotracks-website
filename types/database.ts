@@ -826,6 +826,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_lms_assistant_quota: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       approve_payment_and_enroll: {
         Args: { target_payment_id: string }
         Returns: string
