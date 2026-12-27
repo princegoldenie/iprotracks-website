@@ -36,6 +36,9 @@ export async function POST(request:Request){
   permitted=!error&&Boolean(course);
  }
  if(!permitted)return NextResponse.json({error:"You do not have access to the selected course context."},{status:403});
+ const {data:quota,error:quotaError}=await supabase.rpc("consume_lms_assistant_quota");
+ if(quotaError)return NextResponse.json({error:"The assistant quota could not be checked securely."},{status:503});
+ if(quota!=="allowed")return NextResponse.json({error:"You have reached the assistant rate limit. Try again in a minute."},{status:429});
  const {data:course}=await supabase.from("courses").select("title,description").eq("id",courseId).maybeSingle();
  const lastQuestion=messages[messages.length-1].content;
  const searchTerms=Array.from(new Set(lastQuestion.toLowerCase().match(/[a-z0-9]{4,}/g)||[])).slice(0,6);
