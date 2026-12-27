@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { prepareLessonNarration } from "@/app/actions/lesson-narration";
 
-type Props = { title: string; description?: string | null; content: string };
+type Props = { courseId: string; lessonId: string; title: string; description?: string | null; content: string };
 type VoiceOption = { name: string; lang: string; voice: SpeechSynthesisVoice };
 const PREF_KEY = "iprotracks.lesson-audio-preferences";
 const HELLO: Record<string, string> = {
@@ -27,7 +28,7 @@ function flagFor(locale: string) {
   return country[region || ""] || "🌐";
 }
 
-export default function LessonAudioReader({ title, description, content }: Props) {
+export default function LessonAudioReader({ courseId, lessonId, title, description, content }: Props) {
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [supported, setSupported] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -38,6 +39,8 @@ export default function LessonAudioReader({ title, description, content }: Props
   const [voiceName, setVoiceName] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [audioError, setAudioError] = useState("");
 
   useEffect(() => {
     const ok = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -85,11 +88,20 @@ export default function LessonAudioReader({ title, description, content }: Props
     }
     window.speechSynthesis.speak(utterance);
   }
-  function play() {
-    if (!supported) return;
+  async function play() {
+    if (!supported || preparing) return;
     if (paused) { window.speechSynthesis.resume(); setPaused(false); setPlaying(true); return; }
-    const plain = content.replace(/[#*_>`|]/g, " ").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
-    speak([title, description || "", plain].filter(Boolean).join(". "));
+    setAudioError("");
+    setPreparing(true);
+    try {
+      const prepared = await prepareLessonNarration(courseId, lessonId, title, description || null, content, locale);
+      if (!prepared.ok) { setAudioError(prepared.error); return; }
+      speak(prepared.text);
+    } catch {
+      setAudioError("Could not prepare the teaching narration. Please try again.");
+    } finally {
+      setPreparing(false);
+    }
   }
   function pause() { if (!supported || !playing) return; window.speechSynthesis.pause(); setPaused(true); setPlaying(false); }
   function saveSettings() {
@@ -103,7 +115,7 @@ export default function LessonAudioReader({ title, description, content }: Props
   return <section className="lesson-audio-reader" aria-label="Listen to lesson">
     <div className="lesson-audio-reader-copy"><span className="lesson-audio-flag" aria-label={locale}>{flag}</span><div><strong>Listen to this lesson</strong><small>Audio reader · {languageName(locale)} · {selectedVoice?.name || "Device voice"}</small></div><button type="button" className="lesson-audio-edit" aria-label="Edit audio language and voice" onClick={() => setSettingsOpen((open) => !open)} title="Language and voice settings">✎</button></div>
     {!supported ? <p className="lesson-audio-unavailable">Audio reading is not supported by this browser.</p> : <div className="lesson-audio-controls">
-      {!playing ? <button type="button" className="lesson-audio-button" onClick={play}>{paused ? "Resume audio" : "Play audio"}</button> : <button type="button" className="lesson-audio-button" onClick={pause}>Pause</button>}
+      {!playing ? <button type="button" className="lesson-audio-button" onClick={play} disabled={preparing}>{preparing ? "Preparing tutor narration…" : paused ? "Resume audio" : "Play teaching audio"}</button> : <button type="button" className="lesson-audio-button" onClick={pause}>Pause</button>}
       <button type="button" className="lesson-audio-button lesson-audio-secondary" onClick={stop} disabled={!playing && !paused}>Stop</button>
       <label className="lesson-audio-speed">Speed<select value={rate} onChange={(e) => setRate(Number(e.target.value))}><option value={0.75}>0.75×</option><option value={1}>1×</option><option value={1.25}>1.25×</option><option value={1.5}>1.5×</option><option value={1.75}>1.75×</option></select></label>
     </div>}
@@ -113,6 +125,8 @@ export default function LessonAudioReader({ title, description, content }: Props
       <div className="lesson-audio-settings-actions"><button type="button" className="lesson-audio-button lesson-audio-secondary" onClick={() => speak(hello, true)} disabled={!selectedVoice}>▶ Preview “Hello”</button><button type="button" className="lesson-audio-button" onClick={saveSettings}>Save settings</button></div>
       {!matchingVoices.length && <small className="lesson-audio-hint">No installed device voice matches this language. Add voices in your device accessibility or speech settings.</small>}
     </div>}
+    {preparing && <small className="lesson-audio-hint" role="status">Preparing a lesson-specific teaching script in {languageName(locale)} before playback. This can take a moment.</small>}
+    {audioError && <small className="lesson-audio-hint lesson-audio-error" role="alert">{audioError}</small>}
     {saved && <small className="lesson-audio-saved" role="status">Audio language and voice saved on this device.</small>}
   </section>;
 }
