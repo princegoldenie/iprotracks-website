@@ -155,6 +155,8 @@ export type Database = {
           published_at: string | null
           published_by: string | null
           review_notes: string | null
+          template_storage_path: string | null
+          template_original_filename: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
@@ -176,6 +178,8 @@ export type Database = {
           published_at?: string | null
           published_by?: string | null
           review_notes?: string | null
+          template_storage_path?: string | null
+          template_original_filename?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -196,6 +200,8 @@ export type Database = {
           published_at?: string | null
           published_by?: string | null
           review_notes?: string | null
+          template_storage_path?: string | null
+          template_original_filename?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -442,6 +448,156 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      grader_authorizations: {
+        Row: {
+          id: string
+          user_id: string
+          course_id: string
+          status: string
+          approved_by: string
+          approved_at: string | null
+          revoked_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          user_id: string
+          course_id: string
+          status?: string
+          approved_by: string
+          approved_at?: string | null
+          revoked_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          course_id?: string
+          status?: string
+          approved_by?: string
+          approved_at?: string | null
+          revoked_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grader_authorizations_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grader_authorizations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grader_authorizations_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_submissions: {
+        Row: {
+          id: string
+          assessment_id: string
+          user_id: string
+          enrollment_id: string
+          attempt_number: number
+          storage_path: string
+          original_filename: string
+          mime_type: string
+          file_size_bytes: number
+          status: string
+          ai_score: number | null
+          ai_feedback: string | null
+          ai_criteria_scores: NonNullable<Json>
+          ai_confidence: number | null
+          ai_model: string | null
+          review_required: boolean
+          final_score: number | null
+          final_feedback: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          submitted_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          assessment_id: string
+          user_id: string
+          enrollment_id: string
+          attempt_number: number
+          storage_path: string
+          original_filename: string
+          mime_type?: string
+          file_size_bytes: number
+          status?: string
+          ai_score?: number | null
+          ai_feedback?: string | null
+          ai_criteria_scores?: NonNullable<Json>
+          ai_confidence?: number | null
+          ai_model?: string | null
+          review_required?: boolean
+          final_score?: number | null
+          final_feedback?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          submitted_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          assessment_id?: string
+          user_id?: string
+          enrollment_id?: string
+          attempt_number?: number
+          storage_path?: string
+          original_filename?: string
+          mime_type?: string
+          file_size_bytes?: number
+          status?: string
+          ai_score?: number | null
+          ai_feedback?: string | null
+          ai_criteria_scores?: NonNullable<Json>
+          ai_confidence?: number | null
+          ai_model?: string | null
+          review_required?: boolean
+          final_score?: number | null
+          final_feedback?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          submitted_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_submissions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_submissions_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
             referencedColumns: ["id"]
           },
         ]
