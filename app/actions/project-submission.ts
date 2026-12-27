@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPath } from "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
+import type { Json } from "@/types/database";
 
 PDFParse.setWorker(getPath());
 
@@ -48,7 +49,7 @@ export async function submitProjectPdfAction(formData:FormData){
  const {data:questions,error:questionsError}=await supabase.from("assessment_questions").select("prompt,points,question_type").eq("assessment_id",assessmentId).order("order_number",{ascending:true});
  if(questionsError){await supabase.storage.from(bucket).remove([storagePath]);redirect("/assessment/"+assessmentId+"?error="+notice("The assessment rubric could not be loaded."));}
  const rubric=[assessment.description||"No assessment description was provided.",...(questions||[]).map((q)=>"Criterion/question ("+q.points+" points): "+q.prompt)].join("\n");
- let aiScore:number|null=null,aiFeedback:string|null=null,criteria:Record<string,unknown>={},confidence:number|null=null,model:string|null=null;
+ let aiScore:number|null=null,aiFeedback:string|null=null,criteria:Json={},confidence:number|null=null,model:string|null=null;
  const apiKey=process.env.GROQ_API_KEY;
  if(apiKey){
   model=process.env.GROQ_MODEL||"openai/gpt-oss-120b";
@@ -63,7 +64,7 @@ export async function submitProjectPdfAction(formData:FormData){
     if(parsed&&typeof parsed.score==="number"&&typeof parsed.feedback==="string"){
      aiScore=Math.max(0,Math.min(100,Number(parsed.score.toFixed(2))));
      aiFeedback=parsed.feedback.slice(0,5000);
-     criteria=parsed.criteria_scores&&typeof parsed.criteria_scores==="object"?parsed.criteria_scores:{};
+     criteria=parsed.criteria_scores&&typeof parsed.criteria_scores==="object"?JSON.parse(JSON.stringify(parsed.criteria_scores)) as Json:{};
      confidence=typeof parsed.confidence==="number"?Math.max(0,Math.min(1,Number(parsed.confidence.toFixed(3)))):null;
     }
    }
