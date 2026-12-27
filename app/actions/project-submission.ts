@@ -72,3 +72,22 @@ export async function submitProjectPdfAction(formData:FormData){
  if(insertError){await supabase.storage.from(bucket).remove([storagePath]);redirect("/assessment/"+assessmentId+"?error="+notice("Your submission could not be recorded. Please retry."));}
  redirect("/assessment/"+assessmentId+"?notice="+notice(aiScore===null?"Your PDF was securely submitted. It is queued for academic review.":"Your PDF was evaluated by the AI assistant and is awaiting academic review. The AI score is provisional."));
 }
+
+export async function finalizeProjectSubmissionAction(formData:FormData){
+ const courseId=String(formData.get("courseId")??"");
+ const assessmentId=String(formData.get("assessmentId")??"");
+ const submissionId=String(formData.get("submissionId")??"");
+ const score=Number(formData.get("score")??-1);
+ const feedback=String(formData.get("feedback")??"").trim();
+ if(!uuid.test(courseId)||!uuid.test(assessmentId)||!uuid.test(submissionId))redirect("/instructor");
+ if(!Number.isFinite(score)||score<0||score>100||feedback.length<10||feedback.length>5000)
+  redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Final score must be 0–100 and academic feedback 10–5,000 characters."));
+ const supabase=await createClient();
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)redirect("/login");
+ const {data:assessment, error:assessmentError}=await supabase.from("assessments").select("id,course_id,assessment_type").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
+ if(assessmentError||!assessment||assessment.assessment_type!=="project")redirect("/instructor");
+ const {data:result,error:gradeError}=await (supabase as any).rpc("finalize_project_submission",{target_submission_id:submissionId,grade_score:score,grade_feedback:feedback});
+ if(gradeError||!result)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Final grading failed. Confirm your Super Admin-approved grader authorization for this course."));
+ redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+notice("Academic grade finalized: "+String(result).toUpperCase()+"."));
+}
