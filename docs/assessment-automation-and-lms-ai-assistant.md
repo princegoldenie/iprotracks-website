@@ -51,6 +51,18 @@ Implemented in `feature/automatic-assessment-ai-assistant` and backed up with Su
 - **LMS Assistant:** Added role-aware `/assistant` page, authorized-course scope, relevance-ranked approved lesson context, untrusted-history handling, and a database-enforced quota of 6 requests/minute and 20/hour per account. The assistant cannot perform privileged LMS actions.
 - **Source/quality:** Supabase migration files are committed with the code. GitHub Actions lint and TypeScript checks passed on the feature branch (warnings remain for two existing `<img>` uses).
 
+## Manual test checklist (not yet run)
+
+1. **Super Admin grader governance:** Open `/admin/grader-authorizations`, grant a staff account course-specific access, confirm it appears active, then revoke it and confirm the grader loses access.
+2. **Template upload/download:** As Super Admin, open an approved project assessment in Instructor Studio, attach a sample PDF, then verify an enrolled learner can download it while an unrelated account cannot.
+3. **Project submission:** Use an enrolled learner account that has completed the required lessons and prior module assessments. Upload a text-readable PDF under 15 MB; confirm submission history, provisional AI score/feedback/confidence/flags, and the awaiting-review lock.
+4. **Academic final grade:** As Super Admin or an authorized course grader, open the assessment review page, download the private PDF, enter a final score and feedback, and finalize. Confirm the learner sees the final result. Verify a failing result permits a configured retake and a passing result blocks further attempts.
+5. **Progression/certificate:** Confirm a passed project assessment counts toward the next-module unlock, final course completion, and certificate eligibility; quiz assessments remain deterministically scored.
+6. **LMS Assistant:** Test lesson explanation and learner progress questions with a student account, plus draft-course support with an instructor account. Confirm answer-key requests are not fulfilled, unauthorized course context is rejected, and rate limits return a graceful message.
+7. **Responsive/privacy checks:** Test laptop and mobile; confirm project/template files are private and signed links expire.
+
+**Shared-data warning:** The Preview deployment uses the existing Supabase project. These steps can create real submissions, grades, and enrollment status changes. Use a safe test account/course and avoid real learner work until an isolated test environment is available.
+
 ## Known limitations / remaining QA
 
 - Scanned/image-only PDFs are not OCR-processed; uploads need selectable text. Malware scanning is not integrated.
