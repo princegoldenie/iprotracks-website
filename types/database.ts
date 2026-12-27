@@ -846,6 +846,24 @@ export type Database = {
         Args: { revocation_note: string; target_certificate_id: string }
         Returns: boolean
       }
+      submit_project_submission: {
+        Args: {
+          target_assessment_id: string
+          target_storage_path: string
+          target_original_filename: string
+          target_file_size_bytes: number
+          target_ai_score?: number | null
+          target_ai_feedback?: string | null
+          target_ai_criteria_scores?: Json
+          target_ai_confidence?: number | null
+          target_ai_model?: string | null
+        }
+        Returns: string
+      }
+      finalize_project_submission: {
+        Args: { target_submission_id: string; grade_score: number; grade_feedback: string }
+        Returns: string
+      }
       submit_assessment_attempt: {
         Args: { attempt_answers: Json; target_assessment_id: string }
         Returns: string
