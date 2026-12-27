@@ -47,6 +47,28 @@ export default function LessonMarkdown({ content }: Props) {
       blocks.push(<pre className="lesson-markdown-code" key={key}><code>{code.join("\n")}</code></pre>);
       continue;
     }
+    const callout = line.match(/^:::(concept|explanation|example|case-study|practice|reflection|caution|important|takeaway|summary|knowledge-check|answer-key)\\s*(.*)$/i);
+    if (callout) {
+      const kind = callout[1].toLowerCase();
+      const title = callout[2].trim() || ({concept:"KEY CONCEPT", explanation:"DEEP EXPLANATION", example:"WORKED EXAMPLE", "case-study":"CASE STUDY", practice:"PRACTICAL APPLICATION", reflection:"REFLECTION", caution:"CAUTION", important:"IMPORTANT NOTE", takeaway:"KEY TAKEAWAYS", summary:"SUMMARY", "knowledge-check":"KNOWLEDGE CHECK", "answer-key":"ANSWER KEY"} as Record<string,string>)[kind];
+      const body: string[] = []; i++;
+      while (i < lines.length && lines[i].trim() !== ":::") body.push(lines[i++].trim());
+      if (i < lines.length) i++;
+      const palette: Record<string,{bg:string;border:string;color:string}> = {
+        concept:{bg:"#f7efe1",border:"#b78a43",color:"#4b2c1d"}, explanation:{bg:"#fffdf8",border:"#d8c5a4",color:"#4b3828"},
+        example:{bg:"#f5f0e7",border:"#8d7048",color:"#3e3023"}, "case-study":{bg:"#f5f0e7",border:"#8d7048",color:"#3e3023"},
+        practice:{bg:"#f4ead8",border:"#9a7138",color:"#4b2c1d"}, reflection:{bg:"#fbf8f2",border:"#b9a58a",color:"#5a4938"},
+        caution:{bg:"#fff4ee",border:"#b85c42",color:"#71331f"}, important:{bg:"#fff8e8",border:"#c79a52",color:"#5b421e"},
+        takeaway:{bg:"#f7efe1",border:"#b78a43",color:"#4b2c1d"}, summary:{bg:"#f7efe1",border:"#b78a43",color:"#4b2c1d"},
+        "knowledge-check":{bg:"#fffdf8",border:"#9a7138",color:"#4b2c1d"}, "answer-key":{bg:"#f4f1e9",border:"#8b9b78",color:"#34432c"}
+      };
+      const tone=palette[kind]||palette.concept;
+      blocks.push(<section key={key} aria-label={title} style={{margin:"1.25rem 0",padding:"1rem 1.15rem",border:"1px solid "+tone.border,borderLeft:"4px solid "+tone.border,borderRadius:"10px",background:tone.bg,color:tone.color,boxShadow:"0 2px 10px rgba(75,44,29,.04)"}}>
+        <div style={{fontSize:".72rem",fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",marginBottom:".6rem",color:tone.border}}>{title}</div>
+        <div style={{fontSize:"inherit",lineHeight:1.8}}>{body.filter(Boolean).map((paragraph,n)=><p key={n} style={{margin:n===body.filter(Boolean).length-1?"0":"0 0 .75rem"}}>{inlineParts(paragraph,key+"c"+n)}</p>)}</div>
+      </section>);
+      continue;
+    }
     if (/^---+$|^\*\*\*+$|^___+$/.test(line)) { blocks.push(<hr key={key}/>); i++; continue; }
     const heading = line.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
