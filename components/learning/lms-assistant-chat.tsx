@@ -3,18 +3,18 @@
 import { useState } from "react";
 
 function renderInline(text:string){
- const parts=text.split(/(\\*\\*[^*]+\\*\\*|`[^`]+`)/g);
+ const parts=text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
  return parts.map((part,index)=>part.startsWith("**")&&part.endsWith("**")?<strong key={index}>{part.slice(2,-2)}</strong>:part.startsWith("`")&&part.endsWith("`")?<code key={index}>{part.slice(1,-1)}</code>:part);
 }
 function renderAssistantText(content:string){
- return content.split(/\\r?\\n/).map((raw,index)=>{
+ return content.split(/\r?\n/).map((raw,index)=>{
   const line=raw.trim();
   if(!line)return <div className="assistant-markdown-gap" key={index}/>;
   if(line.startsWith("### "))return <h3 key={index}>{renderInline(line.slice(4))}</h3>;
   if(line.startsWith("## "))return <h2 key={index}>{renderInline(line.slice(3))}</h2>;
   if(line.startsWith("# "))return <h2 key={index}>{renderInline(line.slice(2))}</h2>;
-  if(/^[-*]\\s+/.test(line))return <div className="assistant-markdown-list" key={index}><span aria-hidden="true">•</span><div>{renderInline(line.replace(/^[-*]\\s+/,""))}</div></div>;
-  if(/^\\d+[.)]\\s+/.test(line))return <div className="assistant-markdown-list" key={index}><span aria-hidden="true">{line.match(/^\\d+[.)]/)?.[0]}</span><div>{renderInline(line.replace(/^\\d+[.)]\\s+/,""))}</div></div>;
+  if(/^[-*]\s+/.test(line))return <div className="assistant-markdown-list" key={index}><span aria-hidden="true">•</span><div>{renderInline(line.replace(/^[-*]\s+/,""))}</div></div>;
+  if(/^\d+[.)]\s+/.test(line))return <div className="assistant-markdown-list" key={index}><span aria-hidden="true">{line.match(/^\d+[.)]/)?.[0]}</span><div>{renderInline(line.replace(/^\d+[.)]\s+/,""))}</div></div>;
   return <p key={index}>{renderInline(line)}</p>;
  });
 }
