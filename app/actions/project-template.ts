@@ -28,7 +28,7 @@ export async function uploadProjectTemplateAction(formData:FormData){
  const path=courseId+"/"+assessmentId+"/"+crypto.randomUUID()+".pdf";
  const {error:uploadError}=await supabase.storage.from(bucket).upload(path,bytes,{contentType:"application/pdf",upsert:false});
  if(uploadError)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Template upload failed. Please retry."));
- const {error:updateError}=await (supabase as any).from("assessments").update({template_storage_path:path,template_original_filename:file.name.slice(0,255),updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("course_id",courseId).eq("status","draft");
+ const {error:updateError}=await supabase.from("assessments").update({template_storage_path:path,template_original_filename:file.name.slice(0,255),updated_at:new Date().toISOString()}).eq("id",assessmentId).eq("course_id",courseId).eq("status","draft");
  if(updateError){await supabase.storage.from(bucket).remove([path]);redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Template could not be attached to the assessment."));}
  if(assessment.template_storage_path)await supabase.storage.from(bucket).remove([assessment.template_storage_path]);
  redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+notice("Sample PDF template uploaded and attached to the project assessment."));
