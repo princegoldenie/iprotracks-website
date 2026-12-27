@@ -4,17 +4,30 @@ import {createClient} from "@/lib/supabase/server";
 import DownloadModuleHandbookButton from "./download-button";
 
 type Props={params:Promise<{courseId:string;moduleId:string}>};
+function inlineHtml(value:string){
+ const escaped=value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+ return escaped.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/_(.+?)_/g,"<em>$1</em>").replace(/`(.+?)`/g,"<code>$1</code>");
+}
+function tableCells(line:string){return line.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map((cell)=>cell.trim());}
 function renderContent(content:string){
- return content.split("\n").map((line,index)=>{
-  const value=line.trim();
-  if(!value)return <div className="handbook-space" key={index}/>;
-  if(/^###\s+/.test(value))return <h3 className="handbook-subheading" key={index}>{value.replace(/^###\s+/,"")}</h3>;
-  if(/^##\s+/.test(value))return <h2 className="handbook-heading" key={index}>{value.replace(/^##\s+/,"")}</h2>;
-  if(/^#\s+/.test(value))return <h2 className="handbook-heading" key={index}>{value.replace(/^#\s+/,"")}</h2>;
-  if(/^[-*]\s+/.test(value))return <p className="handbook-bullet" key={index}>• {value.replace(/^[-*]\s+/,"")}</p>;
-  if(/^\d+[.)]\s+/.test(value))return <p className="handbook-bullet" key={index}>{value}</p>;
-  return <p className="handbook-paragraph" key={index}>{value}</p>;
- });
+ const lines=content.split("\n");const output:React.ReactNode[]=[];
+ for(let index=0;index<lines.length;index++){
+  const value=lines[index].trim();
+  if(!value){output.push(<div className="handbook-space" key={index}/>);continue;}
+  if(value.startsWith("|")&&index+1<lines.length&&/^\|?\s*:?-{2,}/.test(lines[index+1].trim())){
+   const headers=tableCells(value);index+=2;const rows:string[][]=[];
+   while(index<lines.length&&lines[index].trim().startsWith("|")){rows.push(tableCells(lines[index]));index++;}
+   index--;
+   output.push(<div className="handbook-table-wrap" key={index}><table className="handbook-table"><thead><tr>{headers.map((cell,i)=><th key={i} dangerouslySetInnerHTML={{__html:inlineHtml(cell)}}/>)}</tr></thead><tbody>{rows.map((row,ri)=><tr key={ri}>{headers.map((_,ci)=><td key={ci} dangerouslySetInnerHTML={{__html:inlineHtml(row[ci]||"")}}/>)}</tr>)}</tbody></table></div>);continue;
+  }
+  if(/^###\s+/.test(value)){output.push(<h3 className="handbook-subheading" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value.replace(/^###\s+/,""))}}/>);continue;}
+  if(/^##\s+/.test(value)){output.push(<h2 className="handbook-heading" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value.replace(/^##\s+/,""))}}/>);continue;}
+  if(/^#\s+/.test(value)){output.push(<h2 className="handbook-heading" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value.replace(/^#\s+/,""))}}/>);continue;}
+  if(/^[-*]\s+/.test(value)){output.push(<p className="handbook-bullet" key={index} dangerouslySetInnerHTML={{__html:"• "+inlineHtml(value.replace(/^[-*]\s+/,""))}}/>);continue;}
+  if(/^\d+[.)]\s+/.test(value)){output.push(<p className="handbook-bullet" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value)}}/>);continue;}
+  output.push(<p className="handbook-paragraph" key={index} dangerouslySetInnerHTML={{__html:inlineHtml(value)}}/>);
+ }
+ return output;
 }
 export default async function ModuleHandbookPage({params}:Props){
  const {courseId,moduleId}=await params;
