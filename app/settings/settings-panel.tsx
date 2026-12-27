@@ -11,17 +11,26 @@ export default function SettingsPanel({ name, email, role }: { name: string; ema
   const [prefs, setPrefs] = useState<Preferences>(defaults);
   const [ready, setReady] = useState(false);
   const [device, setDevice] = useState("This browser");
+  /* eslint-disable react-hooks/set-state-in-effect -- Restore browser-only preferences and device info after server rendering. */
   useEffect(() => {
     try {
       const saved = localStorage.getItem("iprotracks-preferences");
-      if (saved) { const parsed = JSON.parse(saved) as Partial<Preferences>; setPrefs({ font: ["sans","serif","system"].includes(parsed.font || "") ? parsed.font! : defaults.font, size: ["small","normal","large","larger"].includes(parsed.size || "") ? parsed.size! : defaults.size, theme: ["light","dark","system"].includes(parsed.theme || "") ? parsed.theme! : defaults.theme }); }
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<Preferences>;
+        setPrefs({
+          font: ["sans", "serif", "system"].includes(parsed.font || "") ? parsed.font! : defaults.font,
+          size: ["small", "normal", "large", "larger"].includes(parsed.size || "") ? parsed.size! : defaults.size,
+          theme: ["light", "dark", "system"].includes(parsed.theme || "") ? parsed.theme! : defaults.theme,
+        });
+      }
     } catch { /* Use safe defaults when browser storage is unavailable. */ }
     const ua = navigator.userAgent;
     const platform = /iPhone|iPad|iPod/i.test(ua) ? "Apple mobile device" : /Android/i.test(ua) ? "Android device" : /Windows/i.test(ua) ? "Windows computer" : /Macintosh|Mac OS/i.test(ua) ? "Mac computer" : /Linux/i.test(ua) ? "Linux computer" : "This browser";
-    const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Web browser";
+    const browser = /Edg\\//.test(ua) ? "Edge" : /Chrome\\//.test(ua) ? "Chrome" : /Firefox\\//.test(ua) ? "Firefox" : /Safari\\//.test(ua) ? "Safari" : "Web browser";
     setDevice(platform + " · " + browser);
     setReady(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!ready) return;
     document.documentElement.dataset.ipFont = prefs.font;
