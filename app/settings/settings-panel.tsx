@@ -26,7 +26,7 @@ export default function SettingsPanel({ name, email, role }: { name: string; ema
     } catch { /* Use safe defaults when browser storage is unavailable. */ }
     const ua = navigator.userAgent;
     const platform = /iPhone|iPad|iPod/i.test(ua) ? "Apple mobile device" : /Android/i.test(ua) ? "Android device" : /Windows/i.test(ua) ? "Windows computer" : /Macintosh|Mac OS/i.test(ua) ? "Mac computer" : /Linux/i.test(ua) ? "Linux computer" : "This browser";
-    const browser = /Edg\\//.test(ua) ? "Edge" : /Chrome\\//.test(ua) ? "Chrome" : /Firefox\\//.test(ua) ? "Firefox" : /Safari\\//.test(ua) ? "Safari" : "Web browser";
+    const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Web browser";
     setDevice(platform + " · " + browser);
     setReady(true);
   }, []);
