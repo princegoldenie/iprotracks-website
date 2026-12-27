@@ -99,14 +99,39 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="approach-section" id="about">
-        <div className="approach-inner">
-          <div className="eyebrow">IPPN GLOBAL ACADEMY</div>
-          <h2>Knowledge is a beginning.<br /><em>Impact is the destination.</em></h2>
-          <p>iProTracks is the practical learning platform of IPPN Global Academy. We are building a learning ecosystem where people develop relevant skills, demonstrate their abilities, and connect learning to opportunity.</p>
-          <Link className="button-primary button-light" href="/courses">Find your learning track </Link>
+      <section className="about-ippn-section" id="about">
+        <div className="about-ippn-intro">
+          <div className="about-ippn-copy">
+            <div className="eyebrow eyebrow-dark">WHO WE ARE · IPPN GLOBAL ACADEMY</div>
+            <h2>Education should transform lives—not end at a certificate.</h2>
+            <p><strong>IPPN Global Academy Ltd</strong>—the Institute of Professional Pragogy and Networking—is a next-generation hybrid EdTech institution focused on practical, career-relevant learning, entrepreneurship, mentorship, and meaningful impact.</p>
+            <p>We believe education should be both <strong>transformational and economically empowering</strong>. Our learning experiences are designed to help people build competence, apply knowledge to real challenges, grow professionally, and pursue opportunities in employment, freelancing, or business creation.</p>
+            <p>Our approach brings learning, practice, networking, leadership, and opportunity into one connected journey—supporting learners as they move from knowledge to capability, and from capability to contribution.</p>
+            <Link className="button-primary" href="/courses">Explore iProTracks courses</Link>
+          </div>
+          <div className="about-ippn-brand-art">
+            <div className="about-ippn-brand-orbit"><span className="about-ippn-brand-mark">IP</span><span className="about-ippn-brand-name">IPPN<br/><small>GLOBAL ACADEMY</small></span></div>
+            <div className="about-ippn-art-caption">BLAZING THE TRAIL</div>
+            <div className="about-ippn-art-note">Practical Learning with Purpose</div>
+          </div>
         </div>
-        <div className="approach-decoration" aria-hidden="true">IPPN</div>
+        <div className="about-ippn-beliefs">
+          <article><span>OUR MISSION</span><h3>Empower lives through learning, leadership, innovation, and impact.</h3><p>We equip learners with practical skills, meaningful connections, and the confidence to contribute to their communities and the wider world.</p></article>
+          <article><span>OUR VISION</span><h3>Build a connected learning-to-opportunity ecosystem.</h3><p>We aspire to help nurture careers, businesses, community leaders, and innovators through accessible, purposeful education.</p></article>
+          <article><span>OUR POSITIONING</span><h3>More than a course platform.</h3><p>IPPN is building a broader ecosystem linking skills, practice, mentorship, networking, earning pathways, venture-building, and social impact. iProTracks is its learning core.</p></article>
+        </div>
+        <div className="about-ippn-pathways-heading"><div className="eyebrow eyebrow-dark">OUR INNOVATION-DRIVEN PATHWAYS</div><h2>One ecosystem.<br/><em>Connected possibilities.</em></h2><p>The IPPN ecosystem is designed around complementary pathways. Some are being developed for future integration; the current iProTracks LMS focuses on delivering structured courses and practical learning.</p></div>
+        <div className="about-ippn-pathways">
+          <article><span>01</span><h3>iProTracks</h3><p>The learning core: structured professional courses, guided lessons, assessments, practical projects, and academic recognition.</p><small>ACTIVE LEARNING PLATFORM</small></article>
+          <article><span>02</span><h3>IL2E · I Learn To Earn</h3><p>Our signature learn-to-earn concept—envisioned to connect learner progress with rewards and opportunity.</p><small>FUTURE INTEGRATION · IN DESIGN</small></article>
+          <article><span>03</span><h3>iMentorSphere</h3><p>Mentorship and professional networking designed to connect learners with guidance, peers, and experienced practitioners.</p><small>ECOSYSTEM PATHWAY</small></article>
+          <article><span>04</span><h3>Talent Hub</h3><p>A pathway envisioned to connect developed skills with career, freelance, and project opportunities.</p><small>ECOSYSTEM PATHWAY</small></article>
+          <article><span>05</span><h3>iVenture Forge</h3><p>Entrepreneurship support for shaping ideas, building ventures, and developing practical business capability.</p><small>ECOSYSTEM PATHWAY</small></article>
+          <article><span>06</span><h3>Impact Circles</h3><p>Collaborative communities focused on solving real challenges and creating positive, lasting impact.</p><small>ECOSYSTEM PATHWAY</small></article>
+        </div>
+        <div className="about-ippn-pragogy"><div><div className="eyebrow">THE IPPN LEARNING PHILOSOPHY</div><h2>“Pragogy”<br/><em>Practical Learning with Purpose.</em></h2></div><p>Learning is most powerful when it is understood, practiced, reflected upon, and applied. We value skill development, industry relevance, thoughtful mentorship, innovation, leadership, and learning that creates value beyond the classroom.</p></div>
+        <div className="about-ippn-values"><span>LEARN</span><i>→</i><span>EARN</span><i>→</i><span>INNOVATE</span><i>→</i><span>NETWORK</span><i>→</i><span>LEAD</span><i>→</i><span>IMPACT</span></div>
+        <div className="about-ippn-cta"><div><h2>Start building your capability.</h2><p>Explore the courses currently available on iProTracks and take the next purposeful step in your learning journey.</p></div><Link className="button-primary button-light" href="/courses">Browse the course catalogue</Link></div>
       </section>
 
       <footer className="site-footer">
