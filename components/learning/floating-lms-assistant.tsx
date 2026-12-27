@@ -1,5 +1,5 @@
 "use client";
-import {useRef,useState} from "react";
+import React,{useRef,useState} from "react";
 
 type Message={role:"user"|"assistant";content:string};
 function renderInline(text:string){
@@ -12,19 +12,45 @@ function renderInline(text:string){
  });
 }
 function renderText(content:string){
- const lines=content.replace(/\r/g,"").split("\n");
- return lines.map((raw,index)=>{
-  const line=raw.trim();
-  if(!line)return <div key={index} className="iprotracks-chat-gap"/>;
-  if(/^[-*_]{3,}$/.test(line))return <div key={index} className="iprotracks-chat-rule"/>;
-  const heading=line.match(/^(#{1,3})\s+(.+)$/);
-  if(heading){const level=heading[1].length;const text=heading[2];if(level===1)return <h2 key={index}>{renderInline(text)}</h2>;if(level===2)return <h3 key={index}>{renderInline(text)}</h3>;return <h4 key={index}>{renderInline(text)}</h4>;}
-  const bullet=line.match(/^(?:[-*+]\s+|•\s+)(.+)$/);
-  if(bullet)return <div className="iprotracks-chat-list" key={index}><span aria-hidden="true">•</span><div>{renderInline(bullet[1])}</div></div>;
-  const ordered=line.match(/^(\d+)[.)]\s+(.+)$/);
-  if(ordered)return <div className="iprotracks-chat-list" key={index}><span>{ordered[1]}.</span><div>{renderInline(ordered[2])}</div></div>;
-  return <p key={index}>{renderInline(line)}</p>;
- });
+ const lines=content.replace(/\\r/g,"").split("\\n");
+ const blocks:React.ReactNode[]=[];
+ let i=0;
+ while(i<lines.length){
+  const line=lines[i].trim();
+  if(!line){i++;continue;}
+  const heading=line.match(/^(#{1,3})\\s+(.+)$/);
+  if(heading){
+   const level=heading[1].length, value=heading[2];
+   const Tag=level===1?"h2":level===2?"h3":"h4";
+   blocks.push(<Tag key={i}>{renderInline(value)}</Tag>);i++;continue;
+  }
+  if(/^[-*_]{3,}$/.test(line)){blocks.push(<div key={i} className="iprotracks-chat-rule"/>);i++;continue;}
+  const bullet=line.match(/^(?:[-*+]\\s+|•\\s+)(.+)$/);
+  if(bullet){
+   const items:React.ReactNode[]=[];let j=i;
+   while(j<lines.length){const match=lines[j].trim().match(/^(?:[-*+]\\s+|•\\s+)(.+)$/);if(!match)break;items.push(<li key={j}>{renderInline(match[1])}</li>);j++;}
+   blocks.push(<ul key={i} className="iprotracks-chat-markdown-list">{items}</ul>);i=j;continue;
+  }
+  const ordered=line.match(/^(\\d+)[.)]\\s+(.+)$/);
+  if(ordered){
+   const items:React.ReactNode[]=[];let j=i;
+   while(j<lines.length){const match=lines[j].trim().match(/^(\\d+)[.)]\\s+(.+)$/);if(!match)break;items.push(<li key={j}>{renderInline(match[2])}</li>);j++;}
+   blocks.push(<ol key={i} className="iprotracks-chat-markdown-list" start={Number(ordered[1])}>{items}</ol>);i=j;continue;
+  }
+  if(line.startsWith(">")){
+   const quote=[];let j=i;
+   while(j<lines.length&&lines[j].trim().startsWith(">")){quote.push(lines[j].trim().replace(/^>\\s?/,""));j++;}
+   blocks.push(<blockquote key={i} className="iprotracks-chat-quote">{quote.map((q,k)=><p key={k}>{renderInline(q)}</p>)}</blockquote>);i=j;continue;
+  }
+  const paragraph=[line];let j=i+1;
+  while(j<lines.length){
+   const next=lines[j].trim();
+   if(!next||/^(#{1,3})\\s+/.test(next)||/^(?:[-*+]\\s+|•\\s+)/.test(next)||/^\\d+[.)]\\s+/.test(next)||next.startsWith(">")||/^[-*_]{3,}$/.test(next))break;
+   paragraph.push(next);j++;
+  }
+  blocks.push(<p key={i}>{paragraph.map((p,k)=><React.Fragment key={k}>{k>0?" ":""}{renderInline(p)}</React.Fragment>)}</p>);i=j;
+ }
+ return blocks;
 }
 export default function FloatingLmsAssistant(){
  const [tucked,setTucked]=useState(false),[open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
