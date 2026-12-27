@@ -21,7 +21,7 @@ export default async function LearningCoursePage({params,searchParams}:Props){
  const groupedModules=(modules||[]).map((module)=>({...module,lessons:(lessons||[]).filter((lesson)=>lesson.module_id===module.id)})).filter((module)=>module.lessons.length>0);
  const standaloneLessons=(lessons||[]).filter((lesson)=>!lesson.module_id);
  const firstLesson=lessons?.[0];const completedCount=lessons?.filter((lesson)=>completed.has(lesson.id)).length||0;
- const {data:assessments}=await supabase.from("assessments").select("id,title,assessment_type,module_id,passing_score,attempts_allowed").eq("course_id",courseId).in("status",["approved","published"]).order("created_at",{ascending:true});
+ const {data:assessments}=await supabase.from("assessments").select("id,title,assessment_type,module_id,passing_score,attempts_allowed").eq("course_id",courseId).eq("status","published").order("created_at",{ascending:true});
  const assessmentIds=(assessments||[]).map((assessment)=>assessment.id);const {data:attempts}=assessmentIds.length?await supabase.from("assessment_attempts").select("assessment_id,status,score,attempt_number,feedback,submitted_at").eq("user_id",user.id).in("assessment_id",assessmentIds).order("submitted_at",{ascending:true}):{data:[]};
  const finalProject=(assessments||[]).find((assessment)=>!assessment.module_id&&assessment.assessment_type==="project");
  const finalProjectHistory=finalProject?(attempts||[]).filter((attempt)=>attempt.assessment_id===finalProject.id):[];
