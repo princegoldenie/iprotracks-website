@@ -25,7 +25,7 @@ export async function submitProjectPdfAction(formData:FormData){
  if(assessmentError||!assessment||assessment.assessment_type!=="project")redirect("/dashboard?error="+notice("This project assessment is not currently available."));
  const {data:enrollment,error:enrollmentError}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();
  if(enrollmentError||!enrollment||!["active","completed"].includes(enrollment.status))redirect("/courses/"+assessment.course_id);
- const {count,error:countError}=await (supabase as any).from("project_submissions").select("id",{count:"exact",head:true}).eq("assessment_id",assessmentId).eq("user_id",user.id);
+ const {count,error:countError}=await supabase.from("project_submissions").select("id",{count:"exact",head:true}).eq("assessment_id",assessmentId).eq("user_id",user.id);
  if(countError||count===null||count>=assessment.attempts_allowed)redirect("/assessment/"+assessmentId+"?error="+notice("Attempt limit reached or submission count could not be verified."));
  const fileId=crypto.randomUUID();
  const storagePath=user.id+"/"+assessmentId+"/"+fileId+".pdf";
@@ -67,7 +67,7 @@ export async function submitProjectPdfAction(formData:FormData){
    }
   }catch{/* Submission remains safely queued for academic review if AI evaluation fails. */}
  }
- const {data:submissionId,error:insertError}=await (supabase as any).rpc("submit_project_submission",{target_assessment_id:assessmentId,target_storage_path:storagePath,target_original_filename:file.name.slice(0,255),target_file_size_bytes:file.size,target_ai_score:aiScore,target_ai_feedback:aiFeedback,target_ai_criteria_scores:criteria,target_ai_confidence:confidence,target_ai_model:model});
+ const {data:submissionId,error:insertError}=await supabase.rpc("submit_project_submission",{target_assessment_id:assessmentId,target_storage_path:storagePath,target_original_filename:file.name.slice(0,255),target_file_size_bytes:file.size,target_ai_score:aiScore,target_ai_feedback:aiFeedback,target_ai_criteria_scores:criteria,target_ai_confidence:confidence,target_ai_model:model});
  if(insertError||!submissionId){await supabase.storage.from(bucket).remove([storagePath]);redirect("/assessment/"+assessmentId+"?error="+notice(insertError?.message||"Your submission could not be recorded. Please retry."));}
  redirect("/assessment/"+assessmentId+"?notice="+notice(aiScore===null?"Your PDF was securely submitted. It is queued for academic review.":"Your PDF was evaluated by the AI assistant and is awaiting academic review. The AI score is provisional."));
 }
@@ -86,7 +86,7 @@ export async function finalizeProjectSubmissionAction(formData:FormData){
  if(error||!user)redirect("/login");
  const {data:assessment, error:assessmentError}=await supabase.from("assessments").select("id,course_id,assessment_type").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
  if(assessmentError||!assessment||assessment.assessment_type!=="project")redirect("/instructor");
- const {data:result,error:gradeError}=await (supabase as any).rpc("finalize_project_submission",{target_submission_id:submissionId,grade_score:score,grade_feedback:feedback});
+ const {data:result,error:gradeError}=await supabase.rpc("finalize_project_submission",{target_submission_id:submissionId,grade_score:score,grade_feedback:feedback});
  if(gradeError||!result)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Final grading failed. Confirm your Super Admin-approved grader authorization for this course."));
  redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+notice("Academic grade finalized: "+String(result).toUpperCase()+"."));
 }
