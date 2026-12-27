@@ -3,7 +3,7 @@ import {useRef,useState} from "react";
 
 type Message={role:"user"|"assistant";content:string};
 function renderInline(text:string){
- const parts=text.split(/(\\*\\*.*?\\*\\*|__.*?__|\`.*?\`|\\*[^*]+\\*)/g);
+ const parts=text.split(/(\*\*.*?\*\*|__.*?__|\`.*?\`|\*[^*]+\*)/g);
  return parts.map((part,index)=>{
   if((part.startsWith("**")&&part.endsWith("**"))||(part.startsWith("__")&&part.endsWith("__")))return <strong key={index}>{part.slice(2,-2)}</strong>;
   if(part.startsWith("`")&&part.endsWith("`"))return <code key={index}>{part.slice(1,-1)}</code>;
@@ -12,16 +12,16 @@ function renderInline(text:string){
  });
 }
 function renderText(content:string){
- const lines=content.replace(/\\r/g,"").split("\\n");
+ const lines=content.replace(/\r/g,"").split("\n");
  return lines.map((raw,index)=>{
   const line=raw.trim();
   if(!line)return <div key={index} className="iprotracks-chat-gap"/>;
   if(/^[-*_]{3,}$/.test(line))return <div key={index} className="iprotracks-chat-rule"/>;
-  const heading=line.match(/^(#{1,3})\\s+(.+)$/);
+  const heading=line.match(/^(#{1,3})\s+(.+)$/);
   if(heading){const level=heading[1].length;const text=heading[2];if(level===1)return <h2 key={index}>{renderInline(text)}</h2>;if(level===2)return <h3 key={index}>{renderInline(text)}</h3>;return <h4 key={index}>{renderInline(text)}</h4>;}
-  const bullet=line.match(/^(?:[-*+]\\s+|•\\s+)(.+)$/);
+  const bullet=line.match(/^(?:[-*+]\s+|•\s+)(.+)$/);
   if(bullet)return <div className="iprotracks-chat-list" key={index}><span aria-hidden="true">•</span><div>{renderInline(bullet[1])}</div></div>;
-  const ordered=line.match(/^(\\d+)[.)]\\s+(.+)$/);
+  const ordered=line.match(/^(\d+)[.)]\s+(.+)$/);
   if(ordered)return <div className="iprotracks-chat-list" key={index}><span>{ordered[1]}.</span><div>{renderInline(ordered[2])}</div></div>;
   return <p key={index}>{renderInline(line)}</p>;
  });
