@@ -38,5 +38,25 @@ Deliver reliable, role-secure learner assessment and contextual AI assistance. P
 6. Run laptop/mobile QA: authorization, learner file privacy, PDF sizes, OCR edge cases, accessibility, rate limits, module unlocking, certificate eligibility, and production configuration.
 7. Keep Supabase migration files synchronized with the live project and commit code changes to GitHub before deployment.
 
-## Not yet complete
-This file is a specification/backlog only. It does not represent implementation or test completion.
+## Implementation status — feature branch
+
+Implemented in `feature/automatic-assessment-ai-assistant` and backed up with Supabase migrations:
+
+- **Objective quizzes:** Existing answer-key scoring RPC remains deterministic. Assessment visibility and submission/progression RPCs now accept the aligned `approved`/`published` states.
+- **Project PDFs:** Added the `project_submissions` table, private `iprotracks-project-submissions` bucket, owner/enrollment/prerequisite RLS, bounded PDF upload, PDF magic-byte checks and text extraction. Maximum upload is 15 MB.
+- **AI project evaluation:** Groq evaluation is server-only and returns provisional score, criterion evidence, feedback, confidence and review flags. If the provider is unavailable or the PDF text is unreadable, the submission remains available for manual review. The AI result is never the final academic grade.
+- **Final project grading:** Final score/feedback is submitted through a guarded database RPC. Only IPPN Super Admin or a course-specific Super Admin-authorized grader can finalize. A database trigger integrates passing project results with course completion and certificate eligibility; prior-module project passes are included in unlock checks.
+- **Sample templates:** Staff can attach private PDF templates (maximum 10 MB) while an assessment is draft. Super Admin can also attach a template to an approved/published project assessment. Enrolled learners receive signed download links.
+- **Grader governance:** Added Super Admin page at `/admin/grader-authorizations` to grant/revoke course-scoped grader access.
+- **LMS Assistant:** Added role-aware `/assistant` page, authorized-course scope, relevance-ranked approved lesson context, untrusted-history handling, and a database-enforced quota of 6 requests/minute and 20/hour per account. The assistant cannot perform privileged LMS actions.
+- **Source/quality:** Supabase migration files are committed with the code. GitHub Actions lint and TypeScript checks passed on the feature branch (warnings remain for two existing `<img>` uses).
+
+## Known limitations / remaining QA
+
+- Scanned/image-only PDFs are not OCR-processed; uploads need selectable text. Malware scanning is not integrated.
+- AI scoring is advisory and always requires an authorized academic final grade. No separate appeals screen is implemented; returned submissions may use an allowed retake.
+- Sample templates are optional and must be uploaded by course staff/Super Admin; there is no built-in course-specific sample file yet.
+- End-to-end account tests (student upload, grader finalization, progression, certificate issue, assistant permissions, mobile UX) have not yet been completed. The Vercel Preview build is being prepared for those tests.
+- Preview currently uses the shared Supabase project, so learner upload/grade tests should be treated as live data actions. Production Groq environment configuration will need confirmation before production release.
+
+This is implementation progress, not a claim that end-to-end testing or production release is complete.
