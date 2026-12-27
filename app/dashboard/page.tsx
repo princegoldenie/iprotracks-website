@@ -68,7 +68,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     ? await supabase.from("assessments")
         .select("id,course_id,title,assessment_type,module_id,passing_score,attempts_allowed")
         .in("course_id", activeCourseIds)
-        .eq("status", "published")
+        .in("status", ["approved", "published"])
         .order("created_at", { ascending: true })
     : { data: [] };
   const learnerAssessmentIds = (learnerAssessments || []).map((assessment) => assessment.id);
