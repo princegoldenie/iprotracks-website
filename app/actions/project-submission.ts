@@ -27,7 +27,6 @@ export async function submitProjectPdfAction(formData:FormData){
  if(enrollmentError||!enrollment||!["active","completed"].includes(enrollment.status))redirect("/courses/"+assessment.course_id);
  const {count,error:countError}=await (supabase as any).from("project_submissions").select("id",{count:"exact",head:true}).eq("assessment_id",assessmentId).eq("user_id",user.id);
  if(countError||count===null||count>=assessment.attempts_allowed)redirect("/assessment/"+assessmentId+"?error="+notice("Attempt limit reached or submission count could not be verified."));
- const attemptNumber=count+1;
  const fileId=crypto.randomUUID();
  const storagePath=user.id+"/"+assessmentId+"/"+fileId+".pdf";
  const {error:uploadError}=await supabase.storage.from(bucket).upload(storagePath,bytes,{contentType:"application/pdf",upsert:false});
