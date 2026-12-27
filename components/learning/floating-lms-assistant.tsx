@@ -1,19 +1,25 @@
 "use client";
-
-import Link from "next/link";
 import {useRef,useState} from "react";
 
+type Message={role:"user"|"assistant";content:string};
+function renderText(content:string){return content.split(/\r?\n/).map((line,index)=>{const trimmed=line.trim();if(!trimmed)return <div key={index} className="iprotracks-chat-gap"/>;if(trimmed.startsWith("## "))return <h3 key={index}>{trimmed.slice(3)}</h3>;if(trimmed.startsWith("# "))return <h3 key={index}>{trimmed.slice(2)}</h3>;if(/^[-*]\s+/.test(trimmed))return <p className="iprotracks-chat-list" key={index}><span>•</span>{trimmed.replace(/^[-*]\s+/,"")}</p>;if(/^\d+[.)]\s+/.test(trimmed))return <p className="iprotracks-chat-list" key={index}><span>{trimmed.match(/^\d+[.)]/)?.[0]}</span>{trimmed.replace(/^\d+[.)]\s+/,"")}</p>;return <p key={index}>{trimmed.split(/(\*\*[^*]+\*\*)/g).map((part,i)=>part.startsWith("**")&&part.endsWith("**")?<strong key={i}>{part.slice(2,-2)}</strong>:part)}</p>;});}
+
 export default function FloatingLmsAssistant(){
- const [tucked,setTucked]=useState(false);
- const startX=useRef<number|null>(null);
- const moved=useRef(false);
- function pointerDown(e:React.PointerEvent<HTMLAnchorElement|HTMLButtonElement>){startX.current=e.clientX;moved.current=false;}
- function pointerMove(e:React.PointerEvent<HTMLAnchorElement|HTMLButtonElement>){if(startX.current!==null&&Math.abs(e.clientX-startX.current)>12)moved.current=true;}
- function pointerUp(e:React.PointerEvent<HTMLAnchorElement|HTMLButtonElement>){if(startX.current===null)return;const delta=e.clientX-startX.current;if(delta>75)setTucked(true);else if(delta< -65)setTucked(false);startX.current=null;}
- return <div className={"iprotracks-floating-assistant"+(tucked?" is-tucked":"")} aria-label="Floating iProTracks assistant shortcut">
-  {tucked?<button className="iprotracks-assistant-handle" type="button" aria-label="Swipe left or tap to restore assistant shortcut" title="Restore assistant shortcut" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onClick={()=>{if(!moved.current)setTucked(false);}}> <span aria-hidden="true">‹</span><span className="iprotracks-assistant-handle-label">AI</span></button>
-  :<Link href="/assistant" className="iprotracks-assistant-fab" aria-label="Open iProTracks AI Assistant" title="Open iProTracks AI Assistant. Swipe right to tuck it to the screen edge." onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onClick={e=>{if(moved.current)e.preventDefault();}}>
-   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15v5M16.5 17.5h5"/></svg><span>AI</span>
-  </Link>}
+ const [tucked,setTucked]=useState(false),[open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const startX=useRef<number|null>(null),moved=useRef(false),scrollRef=useRef<HTMLDivElement|null>(null);
+ function pointerDown(e:React.PointerEvent<HTMLButtonElement>){startX.current=e.clientX;moved.current=false;}
+ function pointerMove(e:React.PointerEvent<HTMLButtonElement>){if(startX.current!==null&&Math.abs(e.clientX-startX.current)>12)moved.current=true;}
+ function pointerUp(e:React.PointerEvent<HTMLButtonElement>){if(startX.current===null)return;const delta=e.clientX-startX.current;if(delta>75){setTucked(true);setOpen(false);}else if(delta< -65)setTucked(false);startX.current=null;}
+ async function send(){const content=draft.trim();if(!content||busy)return;const next=[...messages,{role:"user" as const,content}];setMessages(next);setDraft("");setError("");setBusy(true);try{const response=await fetch("/api/platform-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next.slice(-8).map(m=>({...m,content:m.content.slice(0,1800)}))})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Assistant unavailable.");setMessages([...next,{role:"assistant",content:data.answer}]);requestAnimationFrame(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight;});}catch(e){setError(e instanceof Error?e.message:"Request failed.");}finally{setBusy(false);}}
+ return <div className={"iprotracks-floating-assistant"+(tucked?" is-tucked":"")}>
+  {open&&!tucked&&<section className="iprotracks-chat-popover" role="dialog" aria-label="iProTracks Platform Assistant">
+   <header className="iprotracks-chat-header"><div className="iprotracks-chat-brand"><span className="iprotracks-chat-brand-icon" aria-hidden="true">✦</span><div><strong>iProTracks Assistant</strong><small>Platform-wide support · AI</small></div></div><button type="button" className="iprotracks-chat-close" aria-label="Minimize assistant" title="Minimize" onClick={()=>setOpen(false)}>−</button></header>
+   <div className="iprotracks-chat-messages" ref={scrollRef} aria-live="polite">{messages.length===0?<div className="iprotracks-chat-welcome"><h3>How can I help?</h3><p>I can guide you around iProTracks, explain platform workflows, and help with your learning or authorized staff work.</p><div className="iprotracks-chat-suggestions">{["How do I navigate my courses?","What can the iProTracks platform do?","How can I get help with an assessment?"].map(s=><button key={s} type="button" onClick={()=>setDraft(s)}>{s}</button>)}</div></div>:messages.map((m,i)=><article key={i} className={"iprotracks-chat-message "+m.role}><small>{m.role==="user"?"YOU":"IPROTRACKS ASSISTANT"}</small><div>{renderText(m.content)}</div></article>)}{busy&&<div className="iprotracks-chat-thinking"><span/> Assistant is thinking…</div>}</div>
+   {error&&<p className="iprotracks-chat-error" role="alert">{error}</p>}
+   <form className="iprotracks-chat-compose" onSubmit={e=>{e.preventDefault();void send();}}><textarea aria-label="Message the iProTracks Assistant" placeholder="Ask about iProTracks…" value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={1800} disabled={busy}/><button type="submit" disabled={busy||!draft.trim()} aria-label="Send message">{busy?"…":"↑"}</button></form>
+   <footer className="iprotracks-chat-footer">AI can make mistakes. Academic decisions remain with authorized IPPN staff.</footer>
+  </section>}
+  {tucked?<button className="iprotracks-assistant-handle" type="button" aria-label="Restore assistant from edge" title="Tap or swipe left to restore" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onClick={()=>{if(!moved.current)setTucked(false);}}><span aria-hidden="true">‹</span><span className="iprotracks-assistant-handle-label">AI</span></button>
+  :<button className="iprotracks-assistant-fab" type="button" aria-label={open?"Minimize iProTracks Assistant":"Open iProTracks Assistant chat"} title="Open the iProTracks Assistant chat. Swipe right to tuck to the edge." onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onClick={()=>{if(!moved.current)setOpen(v=>!v);}}><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15v5M16.5 17.5h5"/></svg><span>AI</span></button>}
  </div>;
 }
