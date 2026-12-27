@@ -26,7 +26,7 @@ async function extractUploadedSpecification(file:File):Promise<string>{
  else extracted=(await mammoth.extractRawText({buffer})).value;
  const clean=extracted.replace(/\u0000/g,"").trim();
  if(clean.length<50)throw new Error("Very little readable text was found. Scanned PDFs without a text layer are not supported yet.");
- return clean.slice(0,24000);
+ return clean.slice(0,80000);
 }
 
 
@@ -169,7 +169,7 @@ export async function generateCourseOutlineAction(formData:FormData):Promise<Gen
  const sourceBrief=String(formData.get("sourceBrief")??"").trim();
  const sourceFile=formData.get("sourceFile");let uploadedSource="";
  if(sourceFile instanceof File&&sourceFile.size>0){try{uploadedSource=await extractUploadedSpecification(sourceFile);}catch(error){return {ok:false,error:error instanceof Error?error.message:"The uploaded source could not be extracted."};}}
- const sourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\n\n").slice(0,28000);
+ const sourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\n\n").slice(0,60000);
  if(topic.length<3||topic.length>300||audience.length<3||audience.length>500||purpose.length<10||purpose.length>1500||!Number.isInteger(durationHours)||durationHours<1||durationHours>2000||sourceBrief.length>10000){
   return {ok:false,error:"Please complete the topic, audience, purpose, duration, and ensure each field stays within its length limit."};
  }
@@ -327,7 +327,7 @@ export async function generateAndSaveModuleContentAction(formData:FormData):Prom
  const file=formData.get("sourceFile");
  let uploaded="";
  if(file instanceof File&&file.size>0){try{uploaded=await extractUploadedSpecification(file);}catch(error){return {ok:false,error:error instanceof Error?error.message:"Could not read the course specification."};}}
- const source=[sourceBrief,uploaded].filter(Boolean).join("\n\n").slice(0,12000);
+ const source=[sourceBrief,uploaded].filter(Boolean).join("\n\n").slice(0,60000);
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;if(!uuid.test(courseId)||!uuid.test(moduleId))return {ok:false,error:"Select a valid course and module."};
  if(source.length<50)return {ok:false,error:"Provide the approved course specification (upload PDF/DOCX or paste the module-specific section)."};
  if(sourceBrief.length>4000)return {ok:false,error:"Pasted specification section must be 4,000 characters or fewer."};
@@ -346,7 +346,7 @@ export async function generateAndSaveModuleContentAction(formData:FormData):Prom
  if(!apiKey)return {ok:false,error:"The selected AI provider is not configured on the server."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
  const objectives=Array.isArray(course.learning_objectives)?course.learning_objectives.filter((x)=>typeof x==="string").join("\n"):"";
- const prompt=`You are IPPN Global Academy's CLST course production instructional designer. Produce full student-facing teaching content for ONE approved module; this is not an outline. Respect the approved specification exactly and preserve course/module sequencing, competencies, and terminology. Do not invent accreditation or unsupported factual claims. Make content original, clear, inclusive, practical, context-aware (examples may fit Nigerian and global learners), and pedagogically scaffolded. Include explanations, worked examples/case studies, guided practice, independent practice, reflection/knowledge checks, and tangible learner outputs within lesson content. Keep lesson boundaries logical. Format lesson content with clear Markdown headings and paragraphs. Use the CLST/IPPN methodology only as described by the supplied specification; don't make up steps. Format student-facing content as designed digital textbook pages using selective supported callout panels: :::concept Title, :::explanation Title, :::example Title, :::case-study Title, :::practice Title, :::reflection Title, :::caution Title, :::important Title, :::takeaway Title, :::summary Title, :::knowledge-check Title, :::answer-key Title; put panel body on following lines and close it with standalone :::. Use the IPPN brown-and-gold visual hierarchy for emphasized teaching elements through these semantic panels, while retaining well-spaced Markdown headings, substantive prose, lists and tables. Avoid blank-looking plain-text blocks and avoid wrapping every paragraph in a panel.
+ const prompt=`You are IPPN Global Academy's CLST course production instructional designer. Produce full student-facing teaching content for ONE approved module; this is not an outline. Respect the approved specification exactly and preserve course/module sequencing, competencies, terminology, and every topic required for this module. Treat the full supplied extracted specification as the governing source, cross-check the module's scope against it, and do not omit a listed subtopic merely to shorten output. If the specification is too broad for the token budget, return a clear failure instead of silently producing incomplete coverage. Do not invent accreditation or unsupported factual claims. Make content original, clear, inclusive, practical, context-aware (examples may fit Nigerian and global learners), and pedagogically scaffolded. Include explanations, worked examples/case studies, guided practice, independent practice, reflection/knowledge checks, and tangible learner outputs within lesson content. Keep lesson boundaries logical. Format lesson content with clear Markdown headings and paragraphs. Use the CLST/IPPN methodology only as described by the supplied specification; don't make up steps. Format student-facing content as designed digital textbook pages using selective supported callout panels: :::concept Title, :::explanation Title, :::example Title, :::case-study Title, :::practice Title, :::reflection Title, :::caution Title, :::important Title, :::takeaway Title, :::summary Title, :::knowledge-check Title, :::answer-key Title; put panel body on following lines and close it with standalone :::. Use the IPPN brown-and-gold visual hierarchy for emphasized teaching elements through these semantic panels, while retaining well-spaced Markdown headings, substantive prose, lists and tables. Avoid blank-looking plain-text blocks and avoid wrapping every paragraph in a panel.
 Course: ${course.title}
 Course learning outcomes:
 ${objectives||"Use outcomes stated in specification."}
