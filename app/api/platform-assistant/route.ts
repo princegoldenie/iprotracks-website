@@ -35,7 +35,19 @@ export async function POST(request:Request){
  const model=process.env.GROQ_MODEL||"openai/gpt-oss-120b";
  const roleGuidance=role==="student"?"You are assisting a learner. Explain how to use iProTracks, clarify learning platform workflows, and encourage academic integrity. Do not provide answer keys or complete assessment submissions.":"You are assisting an iProTracks staff member in the verified role "+role+". Explain platform workflows and provide drafting/support advice only. Do not perform or claim privileged actions; course approval, grader authorization, and final grades remain governed by authorized workflows.";
  try{
-  const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are the iProTracks Platform Assistant for IPPN Global Academy. You help users across the full iProTracks program, not just lesson content. "+roleGuidance+" Use the platform guide below as grounded reference; if uncertain, say so rather than guessing. Write polished professional, warm, mobile-friendly responses: clear headings when helpful, concise paragraphs, Markdown bold, and numbered/bulleted steps. Avoid raw Markdown symbols as decoration and walls of text.\n\nPLATFORM GUIDE:\n"+platformGuide},{role:"user",content:"Use this conversation context to answer the user's latest question. Prior messages:\n"+messages.slice(0,-1).map(m=>m.role.toUpperCase()+": "+m.content).join("\n")+"\nLATEST QUESTION:\n"+messages[messages.length-1].content}],temperature:0.35,max_tokens:900})})});
+  const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+   method:"POST",
+   headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},
+   body:JSON.stringify({
+    model,
+    messages:[
+     {role:"system",content:"You are the iProTracks Platform Assistant for IPPN Global Academy. You help users across the full iProTracks program, not just lesson content. "+roleGuidance+" Use the platform guide below as grounded reference; if uncertain, say so rather than guessing. Write polished professional, warm, mobile-friendly responses: clear headings when helpful, concise paragraphs, Markdown bold, and numbered/bulleted steps. Avoid raw Markdown symbols as decoration and walls of text.\\n\\nPLATFORM GUIDE:\\n"+platformGuide},
+     {role:"user",content:"Use this conversation context to answer the user's latest question. Prior messages:\\n"+messages.slice(0,-1).map(m=>m.role.toUpperCase()+": "+m.content).join("\\n")+"\\nLATEST QUESTION:\\n"+messages[messages.length-1].content}
+    ],
+    temperature:0.35,
+    max_tokens:900
+   })
+  });
   if(!response.ok)return NextResponse.json({error:"The assistant is temporarily unavailable. Please try again."},{status:502});
   const data=await response.json();const answer=data.choices?.[0]?.message?.content;
   if(typeof answer!=="string"||!answer.trim())return NextResponse.json({error:"The assistant returned an empty response."},{status:502});
