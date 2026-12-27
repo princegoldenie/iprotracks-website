@@ -64,7 +64,7 @@ export async function submitProjectPdfAction(formData:FormData){
     if(parsed&&typeof parsed.score==="number"&&typeof parsed.feedback==="string"){
      aiScore=Math.max(0,Math.min(100,Number(parsed.score.toFixed(2))));
      aiFeedback=parsed.feedback.slice(0,5000);
-     criteria=parsed.criteria_scores&&typeof parsed.criteria_scores==="object"?JSON.parse(JSON.stringify(parsed.criteria_scores)) as Json:{};
+     const rubricScores=parsed.criteria_scores&&typeof parsed.criteria_scores==="object"?JSON.parse(JSON.stringify(parsed.criteria_scores)) as Json:{};const reviewFlags=Array.isArray(parsed.review_flags)?parsed.review_flags.filter((flag:unknown):flag is string=>typeof flag==="string").slice(0,8).map((flag:string)=>flag.slice(0,200)):[];criteria={criteria_scores:rubricScores,review_flags:reviewFlags};
      confidence=typeof parsed.confidence==="number"?Math.max(0,Math.min(1,Number(parsed.confidence.toFixed(3)))):null;
     }
    }
