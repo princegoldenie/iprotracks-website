@@ -89,6 +89,8 @@ export async function finalizeProjectSubmissionAction(formData:FormData){
  if(error||!user)redirect("/login");
  const {data:assessment, error:assessmentError}=await supabase.from("assessments").select("id,course_id,assessment_type").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
  if(assessmentError||!assessment||assessment.assessment_type!=="project")redirect("/instructor");
+ const {data:submission,error:submissionError}=await supabase.from("project_submissions").select("id").eq("id",submissionId).eq("assessment_id",assessmentId).maybeSingle();
+ if(submissionError||!submission)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("This project submission does not belong to the selected assessment or you cannot review it."));
  const {data:result,error:gradeError}=await supabase.rpc("finalize_project_submission",{target_submission_id:submissionId,grade_score:score,grade_feedback:feedback});
  if(gradeError||!result)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Final grading failed. Confirm your Super Admin-approved grader authorization for this course."));
  redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?notice="+notice("Academic grade finalized: "+String(result).toUpperCase()+"."));
