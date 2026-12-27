@@ -24,7 +24,7 @@ export async function uploadProjectTemplateAction(formData:FormData){
  const {data:course,error:courseError}=await supabase.from("courses").select("id,instructor_id").eq("id",courseId).maybeSingle();
  if(courseError||!course||(["instructor","instructional_designer"].includes(profile.role)&&course.instructor_id!==user.id))redirect("/instructor");
  const {data:assessment,error:assessmentError}=await supabase.from("assessments").select("id,course_id,assessment_type,status,template_storage_path").eq("id",assessmentId).eq("course_id",courseId).maybeSingle();
- if(assessmentError||!assessment||assessment.assessment_type!=="project"||assessment.status!=="draft")redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Sample templates can only be attached to a project assessment while it is a draft."));
+ const templateStatusAllowed=assessment?.status==="draft"||(profile.role==="super_admin"&&["approved","published"].includes(assessment?.status||""));if(assessmentError||!assessment||assessment.assessment_type!=="project"||!templateStatusAllowed)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Templates can be attached to project drafts by course staff, or to approved/published projects by IPPN Super Admin."));
  const path=courseId+"/"+assessmentId+"/"+crypto.randomUUID()+".pdf";
  const {error:uploadError}=await supabase.storage.from(bucket).upload(path,bytes,{contentType:"application/pdf",upsert:false});
  if(uploadError)redirect("/instructor/courses/"+courseId+"/assessments/"+assessmentId+"?error="+notice("Template upload failed. Please retry."));
