@@ -15,7 +15,7 @@ export async function markLessonCompleteAction(formData: FormData) {
   const lessonId = String(formData.get("lessonId") ?? "");
   if (!uuidPattern.test(courseId) || !uuidPattern.test(lessonId)) redirect("/dashboard");
 
-  const { data: enrollment } = await supabase.from("enrollments")
+  const { data: course } = await supabase.from("courses").select("id,price").eq("id", courseId).maybeSingle();\n  if (!course) redirect("/dashboard");\n  const isPaidCourse = Number(course.price ?? 0) > 0;\n\n  const { data: enrollment } = await supabase.from("enrollments")
     .select("id,status").eq("user_id", user.id).eq("course_id", courseId).maybeSingle();
   if (!enrollment || enrollment.status !== "active") redirect("/learning/" + courseId);
 
