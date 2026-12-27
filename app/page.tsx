@@ -110,8 +110,7 @@ export default function HomePage() {
             <Link className="button-primary" href="/courses">Explore iProTracks courses</Link>
           </div>
           <div className="about-ippn-brand-art">
-            <div className="about-ippn-brand-orbit"><span className="about-ippn-brand-mark">IP</span><span className="about-ippn-brand-name">IPPN<br/><small>GLOBAL ACADEMY</small></span></div>
-            <div className="about-ippn-art-caption">BLAZING THE TRAIL</div>
+            <img className="about-ippn-official-logo" src="/ippn-global-academy-logo.png" alt="Official IPPN Global Academy logo — Blazing the Trail" />
             <div className="about-ippn-art-note">Practical Learning with Purpose</div>
           </div>
         </div>
