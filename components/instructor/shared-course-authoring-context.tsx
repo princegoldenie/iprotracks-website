@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { saveSharedCourseContextAction } from "@/app/actions/course-authoring-context";
 
-export default function SharedCourseAuthoringContext({ courseId, initialContext, initialUpdatedByName }: { courseId: string; initialContext: string; initialUpdatedByName: string | null }) {
+export default function SharedCourseAuthoringContext({ courseId, initialContext, initialUpdatedByName, readOnly }: { courseId: string; initialContext: string; initialUpdatedByName: string | null; readOnly: boolean }) {
   const [value, setValue] = useState(initialContext);
   const [updatedByName, setUpdatedByName] = useState(initialUpdatedByName);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -26,8 +26,8 @@ export default function SharedCourseAuthoringContext({ courseId, initialContext,
     {updatedByName && <p className="detail-muted">Last saved by {updatedByName}.</p>}
     <form className="authoring-form" action={saveSharedCourseContextAction}>
       <input type="hidden" name="courseId" value={courseId}/>
-      <label>Shared notes and handover context<textarea ref={textAreaRef} name="sharedContext" rows={8} maxLength={12000} value={value} onChange={(event) => setValue(event.target.value)} placeholder={"Course decisions and scope\nTeaching methodology / CLST alignment\nCurrent progress and latest saved state\nOutstanding tasks / handover notes"} /></label>
-      <button className="button-primary" type="submit">Save shared context <span>↗</span></button>
+      <label>Shared notes and handover context<textarea ref={textAreaRef} name="sharedContext" rows={8} readOnly={readOnly} maxLength={12000} value={value} onChange={(event) => setValue(event.target.value)} placeholder={"Course decisions and scope\nTeaching methodology / CLST alignment\nCurrent progress and latest saved state\nOutstanding tasks / handover notes"} /></label>
+      <button className="button-primary" type="submit" disabled={readOnly}>Save shared context <span>↗</span></button>
     </form>
   </section>;
 }
