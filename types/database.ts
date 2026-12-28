@@ -776,6 +776,7 @@ export type Database = {
           id: string
           role: string
           updated_at: string
+          access_active: boolean
         }
         ComputedFields: never
         Insert: {
@@ -785,6 +786,7 @@ export type Database = {
           id?: string
           role?: string
           updated_at?: string
+          access_active?: boolean
         }
         Update: {
           created_at?: string | null
@@ -793,7 +795,14 @@ export type Database = {
           id?: string
           role?: string
           updated_at?: string
+          access_active?: boolean
         }
+        Relationships: []
+      }
+      staff_access_audit: {
+        Row: { id: string; actor_id: string; target_id: string | null; target_email: string | null; action: string; old_role: string | null; new_role: string | null; created_at: string }
+        Insert: { id?: string; actor_id: string; target_id?: string | null; target_email?: string | null; action: string; old_role?: string | null; new_role?: string | null; created_at?: string }
+        Update: { id?: string; actor_id?: string; target_id?: string | null; target_email?: string | null; action?: string; old_role?: string | null; new_role?: string | null; created_at?: string }
         Relationships: []
       }
       users: {
