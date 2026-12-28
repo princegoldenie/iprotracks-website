@@ -20,6 +20,14 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
   if (code) {
+    // Recovery codes must be exchanged in the browser context that owns the PKCE verifier cookie.
+    // Forward the one-time code to the reset form for browser-side exchange.
+    if (nextPath === "/reset-password") {
+      const resetUrl = new URL(nextPath, requestUrl.origin);
+      resetUrl.searchParams.set("code", code);
+      return NextResponse.redirect(resetUrl);
+    }
+
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       return errorRedirect(requestUrl.origin, "This email link could not be verified or has expired. Request a fresh link.");
