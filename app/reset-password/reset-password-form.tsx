@@ -23,9 +23,9 @@ export default function ResetPasswordForm(){
    const code=new URLSearchParams(window.location.search).get("code");
    if(code){
     void (async()=>{
-     const {data:sessionData,error:exchangeError}=await client.auth.exchangeCodeForSession(code);
+     const exchangeResult=await client.auth.exchangeCodeForSession(code);
      if(cancelled)return;
-     if(exchangeError||!sessionData.session){setError("This recovery link could not be verified in this browser. Request a fresh link and open it in the same browser where you requested it.");return;}
+     if(exchangeResult.error||!exchangeResult.data.session){setError("This recovery link could not be verified in this browser. Request a fresh link and open it in the same browser where you requested it.");return;}
      setReady(true);setError("");
      window.history.replaceState({},document.title,"/reset-password");
     })();
