@@ -1,3 +1,4 @@
+import "@/app/lesson-content-design.css";
 import Link from "next/link";
 import WorkspaceMobileMenu from "@/app/workspace-mobile-menu";
 import LessonAudioReader from "@/components/learning/lesson-audio-reader";
