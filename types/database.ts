@@ -299,6 +299,16 @@ export type Database = {
           },
         ]
       }
+      course_edit_locks: {
+        Row: { course_id: string; editor_id: string; acquired_at: string; last_heartbeat_at: string; expires_at: string }
+        Insert: { course_id: string; editor_id: string; acquired_at?: string; last_heartbeat_at?: string; expires_at?: string }
+        Update: { course_id?: string; editor_id?: string; acquired_at?: string; last_heartbeat_at?: string; expires_at?: string }
+        Relationships: [
+          { foreignKeyName: "course_edit_locks_course_id_fkey"; columns: ["course_id"]; isOneToOne: true; referencedRelation: "courses"; referencedColumns: ["id"] },
+          { foreignKeyName: "course_edit_locks_editor_id_fkey"; columns: ["editor_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
+        ]
+        ComputedFields: never
+      }
       course_modules: {
         Row: {
           course_id: string
