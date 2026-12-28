@@ -1,0 +1,175 @@
+/* IPPN learner lesson presentation — premium academic editorial styling */
+.lesson-text-content {
+  --ippn-ink: #34251d;
+  --ippn-brown: #593722;
+  --ippn-brown-deep: #3b2418;
+  --ippn-gold: #b68a43;
+  --ippn-gold-soft: #e9d8b8;
+  --ippn-paper: #fffdf8;
+  color: var(--ippn-ink);
+  background: linear-gradient(180deg, #fffdf9 0%, #fff 100%);
+  border: 1px solid #eadfce;
+  border-radius: 18px;
+  padding: clamp(1.15rem, 3.4vw, 2.25rem);
+  box-shadow: 0 12px 34px rgba(59, 36, 24, .055);
+}
+.lesson-text-content > .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  color: #8c672e;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  margin-bottom: 1.35rem;
+}
+.lesson-text-content > .eyebrow::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, #d8bd8b, transparent);
+}
+.lesson-markdown-rendered {
+  max-width: 78ch;
+  margin-inline: auto;
+  color: #3f342b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1rem, 1.6vw, 1.08rem);
+  line-height: 1.88;
+  overflow-wrap: anywhere;
+}
+.lesson-markdown-rendered > h2 {
+  color: #4b2c1d;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
+  line-height: 1.2;
+  margin: 2.1rem 0 .85rem;
+  padding-bottom: .65rem;
+  border-bottom: 2px solid #ead8b8;
+  letter-spacing: -.025em;
+}
+.lesson-markdown-rendered > h2:first-child { margin-top: .15rem; }
+.lesson-markdown-rendered > h3 {
+  color: #694323;
+  font-size: clamp(1.3rem, 3vw, 1.55rem);
+  line-height: 1.35;
+  margin: 1.75rem 0 .7rem;
+}
+.lesson-markdown-rendered > h4 {
+  color: #8b642d;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.45;
+  margin: 1.35rem 0 .55rem;
+}
+.lesson-markdown-rendered > h5 {
+  color: #6d4a2c;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: .96rem;
+  font-weight: 800;
+  margin: 1.15rem 0 .45rem;
+}
+.lesson-markdown-rendered > p { margin: .85rem 0; }
+.lesson-markdown-rendered strong { color: #4c2d1d; font-weight: 800; }
+.lesson-markdown-rendered em { color: #76552f; }
+.lesson-markdown-rendered ul, .lesson-markdown-rendered ol {
+  margin: .85rem 0 1.15rem;
+  padding-left: 1.5rem;
+}
+.lesson-markdown-rendered li { padding-left: .25rem; margin: .38rem 0; }
+.lesson-markdown-rendered li::marker { color: #b68a43; font-weight: 800; }
+.lesson-markdown-rendered blockquote {
+  margin: 1.3rem 0;
+  padding: .85rem 1.1rem;
+  border-left: 4px solid #b68a43;
+  border-radius: 0 10px 10px 0;
+  background: #f8f1e5;
+  color: #5a4430;
+}
+.lesson-markdown-rendered blockquote p { margin: .25rem 0; }
+.lesson-markdown-rendered hr {
+  border: 0;
+  height: 1px;
+  margin: 1.8rem 0;
+  background: linear-gradient(90deg, #c9a56a, #eadfce 65%, transparent);
+}
+.lesson-markdown-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.25rem 0 1.6rem;
+  border: 1px solid #e6d8c3;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(59,36,24,.04);
+}
+.lesson-markdown-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: .91rem;
+  line-height: 1.65;
+}
+.lesson-markdown-table thead th {
+  background: #4b2c1d;
+  color: #fff8ed;
+  text-align: left;
+  font-weight: 750;
+  padding: .85rem .95rem;
+  border-bottom: 2px solid #b68a43;
+}
+.lesson-markdown-table tbody td {
+  padding: .8rem .95rem;
+  vertical-align: top;
+  border-bottom: 1px solid #eee4d5;
+  color: #49382b;
+}
+.lesson-markdown-table tbody tr:nth-child(even) td { background: #fbf6ed; }
+.lesson-markdown-table tbody tr:last-child td { border-bottom: 0; }
+.lesson-markdown-code {
+  overflow-x: auto;
+  padding: 1rem 1.15rem;
+  margin: 1.15rem 0;
+  background: #2f241e;
+  color: #fff3df;
+  border: 1px solid #5c4635;
+  border-radius: 12px;
+  font-size: .88rem;
+  line-height: 1.7;
+}
+.lesson-markdown-rendered code:not(pre code) {
+  background: #f4ead9;
+  color: #6b3f20;
+  border: 1px solid #e7d4b4;
+  border-radius: 5px;
+  padding: .12em .35em;
+  font-size: .88em;
+}
+.lesson-markdown-rendered a {
+  color: #805a25;
+  text-decoration: underline;
+  text-decoration-color: #c9a56a;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+.lesson-markdown-image { margin: 1.4rem 0; text-align: center; }
+.lesson-markdown-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 12px;
+  border: 1px solid #e6d8c3;
+  box-shadow: 0 8px 22px rgba(59,36,24,.08);
+}
+.lesson-markdown-image figcaption {
+  color: #80664b;
+  font: italic .88rem/1.6 Georgia, serif;
+  margin-top: .55rem;
+}
+@media (max-width: 640px) {
+  .lesson-text-content { border-radius: 13px; padding: 1rem; }
+  .lesson-markdown-rendered { font-size: 1rem; line-height: 1.78; }
+  .lesson-markdown-rendered > h2 { margin-top: 1.65rem; }
+  .lesson-markdown-table { font-size: .84rem; }
+}
