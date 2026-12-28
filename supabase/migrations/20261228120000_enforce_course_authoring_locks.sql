@@ -11,7 +11,8 @@ begin
  if not exists(select 1 from public.course_edit_locks l where l.course_id=target_course and l.editor_id=auth.uid() and l.expires_at>now()) then raise exception 'This course is locked by another staff member or your editing lock has expired. Acquire the course editing lock before saving.'; end if;
  if tg_op='DELETE' then return old; else return new; end if;
 end;
-$$;
+$;
+revoke all on function public.enforce_course_authoring_lock() from public, anon, authenticated;
 drop trigger if exists courses_authoring_lock_guard on public.courses;
 create trigger courses_authoring_lock_guard before update of title,description,category,level,duration_hours,price,learning_objectives or delete on public.courses for each row execute function public.enforce_course_authoring_lock();
 drop trigger if exists course_modules_authoring_lock_guard on public.course_modules;
