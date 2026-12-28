@@ -8,6 +8,7 @@ import AiExpandLesson from "./ai-expand-lesson";
 import LessonImageInserter from "@/components/learning/lesson-image-inserter";
 import CourseCoverImageManager from "@/components/instructor/course-cover-image-manager";
 import CourseEditPresence from "@/components/instructor/course-edit-presence";
+import SharedCourseAuthoringContext from "@/components/instructor/shared-course-authoring-context";
 
 type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ error?: string; notice?: string }> };
 const staffRoles = ["academic_admin", "admin", "super_admin"];
@@ -45,6 +46,7 @@ export default async function InstructorCoursePage({ params, searchParams }: Pro
   const learningObjectives = Array.isArray(course.learning_objectives) ? course.learning_objectives.filter((item): item is string => typeof item === "string") : [];
   const { data: activeLock } = await supabase.from("course_edit_locks").select("editor_id,expires_at").eq("course_id", courseId).maybeSingle();
   const { data: lockProfile } = activeLock && new Date(activeLock.expires_at).getTime() > Date.now() ? await supabase.from("profiles").select("full_name").eq("id", activeLock.editor_id).maybeSingle() : { data: null };
+  const { data: sharedContextRow } = await supabase.from("course_authoring_context").select("shared_context,updated_by").eq("course_id",courseId).maybeSingle();
 
   return (
     <main className="workspace instructor-workspace">
@@ -56,6 +58,7 @@ export default async function InstructorCoursePage({ params, searchParams }: Pro
         <Link className="back-link" href="/instructor">← Back to instructor studio</Link>
         <div className="instructor-hero course-author-hero"><div><div className="eyebrow eyebrow-dark">COURSE AUTHORING · LESSON MANAGEMENT</div><h1>{course.title}</h1><p>{course.description || "Course description has not been added yet."}</p></div><span className={"status-pill status-" + course.status}>{course.status.replace("_", " ")}</span></div>
         <CourseEditPresence courseId={courseId} userId={user.id} initialLock={activeLock && new Date(activeLock.expires_at).getTime() > Date.now() ? { editor_id: activeLock.editor_id, expires_at: activeLock.expires_at, full_name: lockProfile?.full_name || null } : null} superAdmin={profile.role === "super_admin"} />
+        <SharedCourseAuthoringContext courseId={courseId} initialContext={sharedContextRow?.shared_context || ""} initialUpdatedBy={sharedContextRow?.updated_by || null} />
         {messages.error && <div className="auth-alert error" role="alert">{messages.error}</div>}
         {messages.notice && <div className="auth-alert" role="status">{messages.notice}</div>}
         {course.review_notes && <div className="review-note-panel"><strong>Academic feedback</strong><p>{course.review_notes}</p></div>}
