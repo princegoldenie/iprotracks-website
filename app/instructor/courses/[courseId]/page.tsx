@@ -61,7 +61,7 @@ export default async function InstructorCoursePage({ params, searchParams }: Pro
         <Link className="back-link" href="/instructor">← Back to instructor studio</Link>
         <div className="instructor-hero course-author-hero"><div><div className="eyebrow eyebrow-dark">COURSE AUTHORING · LESSON MANAGEMENT</div><h1>{course.title}</h1><p>{course.description || "Course description has not been added yet."}</p></div><span className={"status-pill status-" + course.status}>{course.status.replace("_", " ")}</span></div>
         <CourseEditPresence courseId={courseId} userId={user.id} initialLock={activeLock && new Date(activeLock.expires_at).getTime() > Date.now() ? { editor_id: activeLock.editor_id, expires_at: activeLock.expires_at, full_name: lockProfile?.full_name || null } : null} superAdmin={profile.role === "super_admin"} />
-        <SharedCourseAuthoringContext courseId={courseId} initialContext={sharedContextRow?.shared_context || ""} initialUpdatedByName={contextEditorProfile?.full_name || null} readOnly={isLockedByOther} />
+        <SharedCourseAuthoringContext courseId={courseId} currentUserId={user.id} initialContext={sharedContextRow?.shared_context || ""} initialUpdatedByName={contextEditorProfile?.full_name || null} readOnly={isLockedByOther} />
         <CourseAuthoringLockBoundary courseId={courseId} userId={user.id} initiallyLockedByOther={isLockedByOther}>
         {messages.error && <div className="auth-alert error" role="alert">{messages.error}</div>}
         {messages.notice && <div className="auth-alert" role="status">{messages.notice}</div>}
