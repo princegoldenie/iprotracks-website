@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { saveSharedCourseContextAction } from "@/app/actions/course-authoring-context";
 
-export default function SharedCourseAuthoringContext({ courseId, initialContext, initialUpdatedBy }: { courseId: string; initialContext: string; initialUpdatedBy: string | null }) {
+export default function SharedCourseAuthoringContext({ courseId, initialContext, initialUpdatedByName }: { courseId: string; initialContext: string; initialUpdatedByName: string | null }) {
   const [value, setValue] = useState(initialContext);
-  const [updatedBy, setUpdatedBy] = useState(initialUpdatedBy);
+  const [updatedByName, setUpdatedByName] = useState(initialUpdatedByName);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const supabase = createClient();
@@ -23,7 +23,7 @@ export default function SharedCourseAuthoringContext({ courseId, initialContext,
     <div className="panel-eyebrow">SHARED COURSE MEMORY</div>
     <h2>Authoring context for the team</h2>
     <p className="panel-description">Keep course-specific decisions, agreed teaching approach, open tasks, and handover notes here. Relevant authorized staff see the same saved context for this course. This does not share personal AI chats.</p>
-    {updatedBy && <p className="detail-muted">Last saved by a team member (profile ID: {updatedBy}).</p>}
+    {updatedByName && <p className="detail-muted">Last saved by {updatedByName}.</p>}
     <form className="authoring-form" action={saveSharedCourseContextAction}>
       <input type="hidden" name="courseId" value={courseId}/>
       <label>Shared notes and handover context<textarea ref={textAreaRef} name="sharedContext" rows={8} maxLength={12000} value={value} onChange={(event) => setValue(event.target.value)} placeholder={"Course decisions and scope\nTeaching methodology / CLST alignment\nCurrent progress and latest saved state\nOutstanding tasks / handover notes"} /></label>
