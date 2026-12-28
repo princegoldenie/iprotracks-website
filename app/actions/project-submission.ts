@@ -24,7 +24,7 @@ export async function submitProjectPdfAction(formData:FormData){
  const supabase=await createClient();
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user)redirect("/login");
- const {data:assessment,error:assessmentError}=await supabase.from("assessments").select("id,title,description,assessment_type,course_id,status,passing_score,attempts_allowed").eq("id",assessmentId).in("status",["approved","published"]).maybeSingle();
+ const {data:assessment,error:assessmentError}=await supabase.from("assessments").select("id,title,description,assessment_type,course_id,status,passing_score,attempts_allowed").eq("id",assessmentId).eq("status","published").maybeSingle();
  if(assessmentError||!assessment||assessment.assessment_type!=="project")redirect("/dashboard?error="+notice("This project assessment is not currently available."));
  const {data:enrollment,error:enrollmentError}=await supabase.from("enrollments").select("id,status").eq("user_id",user.id).eq("course_id",assessment.course_id).maybeSingle();
  if(enrollmentError||!enrollment||!["active","completed"].includes(enrollment.status))redirect("/courses/"+assessment.course_id);
