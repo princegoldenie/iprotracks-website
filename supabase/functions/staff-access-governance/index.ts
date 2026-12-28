@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
     if (!roles.includes(targetRole) || targetRole === "student") return json({ error: "Select an authorized staff role." }, 400);
     const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { full_name: fullName, invited_by: actorId, invited_role: targetRole },
-      redirectTo: siteUrl ? siteUrl.replace(/\/$/, "") + "/auth/callback?next=" + encodeURIComponent("/dashboard?view=staff") : undefined,
+      redirectTo: siteUrl ? siteUrl.replace(/\/$/, "") + "/auth/callback?next=" + encodeURIComponent("/reset-password") : undefined,
     });
     if (inviteError || !inviteData.user) return json({ error: inviteError?.message ?? "Invitation could not be sent." }, 400);
     const { error: roleError } = await admin.from("profiles").upsert({ id: inviteData.user.id, full_name: fullName, email, role: targetRole, access_active: true, updated_at: new Date().toISOString() }, { onConflict: "id" });
