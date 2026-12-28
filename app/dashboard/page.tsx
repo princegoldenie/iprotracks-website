@@ -15,8 +15,8 @@ export default async function DashboardPage({ searchParams }: Props) {
   if (authError || !user) redirect("/login");
 
   const name = user.user_metadata?.full_name || user.email || "Learner";
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role === "super_admin" && params.view !== "learner") redirect("/admin");
+  const { data: profile } = await supabase.from("profiles").select("role,access_active").eq("id", user.id).maybeSingle();
+  if (profile?.access_active === false) redirect("/login?error=Your%20account%20access%20is%20currently%20deactivated.");\n  if (profile?.role === "super_admin" && params.view !== "learner") redirect("/admin");
   const canAdmin = Boolean(profile && ["academic_admin", "admin", "super_admin"].includes(profile.role));
   const canFinance = Boolean(profile && ["admin", "super_admin"].includes(profile.role));
   const canInstructor = Boolean(profile && staffRoles.includes(profile.role));
