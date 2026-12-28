@@ -14,7 +14,7 @@ export default function SharedCourseAuthoringContext({ courseId, initialContext,
       const next = event.new as { shared_context?: string; updated_by?: string } | undefined;
       if (next && typeof next.shared_context === "string" && document.activeElement !== textAreaRef.current) {
         setValue(next.shared_context);
-        setUpdatedBy(next.updated_by || null);
+        setUpdatedByName(next.updated_by ? \"A relevant staff member\" : null);
       }
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
