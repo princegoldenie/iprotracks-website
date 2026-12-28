@@ -289,3 +289,31 @@ h1 em,h2 em { color: #9b6e36; font-style: normal; font-weight: 750; }
 .about-ippn-official-logo{position:relative;z-index:1;display:block;width:min(92%,340px);max-height:300px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.16))}
 .about-ippn-art-note{position:relative;z-index:1;text-align:center}
 @media(max-width:600px){.about-ippn-official-logo{width:min(90%,280px);max-height:230px}}
+
+/* Responsive, consistently structured project-template download and PDF upload panels */
+.project-template-download-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px 22px;align-items:center;margin:18px 0;padding:clamp(16px,2.2vw,24px);border:1px solid #dfcfb4;border-radius:12px;background:linear-gradient(135deg,#fffaf1 0%,#f7eddd 100%);box-shadow:0 5px 18px rgba(68,43,24,.045);min-width:0}
+.project-template-download-copy{min-width:0}
+.project-template-eyebrow{display:block;color:#98703a;font-size:9px;font-weight:800;letter-spacing:.14em;line-height:1.5}
+.project-template-download-copy h3{margin:7px 0 6px;color:#3b281b;font:600 clamp(18px,2vw,22px)/1.3 "Inter",Georgia,serif}
+.project-template-download-copy p{margin:0;max-width:650px;color:#786858;font-size:12px;line-height:1.8;overflow-wrap:anywhere}
+.project-template-download-link{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:190px;max-width:100%;padding:12px 15px;border:1px solid #4b3020;border-radius:8px;background:#3c2719;color:#fff7e9;text-decoration:none;font-size:12px;font-weight:750;line-height:1.5;transition:background .18s,border-color .18s,transform .18s}
+.project-template-download-link:hover{background:#5b3a22;border-color:#8c6633;transform:translateY(-1px)}
+.project-template-download-link:focus-visible{outline:3px solid #c79a52;outline-offset:3px}
+.project-template-download-arrow{display:grid;place-items:center;flex-shrink:0;width:27px;height:27px;border-radius:6px;background:#d9b775;color:#3b2718;font-size:17px;font-weight:900}
+.project-template-file-name{grid-column:1/-1;display:block;min-width:0;padding-top:10px;border-top:1px solid rgba(139,103,55,.18);color:#8b7965;font-size:10px;line-height:1.6;overflow-wrap:anywhere;word-break:break-word}
+.project-template-instructor-card{margin:0 0 22px}
+.project-upload-field,.project-template-upload-field{display:grid;gap:12px;margin-top:8px;min-width:0}
+.project-upload-field-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.project-upload-field-heading strong{color:#4b3524;font-size:12px;font-weight:800;line-height:1.6}
+.project-upload-field-heading>span{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #e5d3b5;border-radius:5px;background:#fbf1df;color:#8b652f;font-size:9px;font-weight:800;letter-spacing:.06em;line-height:1.5}
+.project-upload-dropzone{display:grid!important;justify-items:center;gap:9px!important;width:100%;min-width:0;margin:0!important;padding:clamp(18px,3vw,28px)!important;border:1.5px dashed #cdb58e;border-radius:11px;background:#fffaf2;color:#4b3524!important;text-align:center;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
+.project-upload-dropzone:hover,.project-upload-dropzone:focus-within{border-color:#a47a3d;background:#fff6e7;box-shadow:0 0 0 3px rgba(199,154,82,.10)}
+.project-upload-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #e1c99f;border-radius:12px;background:#f4e5c9;color:#805b2b;font-size:24px;font-weight:800;line-height:1}
+.project-upload-dropzone-title{font-size:13px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.project-upload-dropzone-help{max-width:460px;color:#817261;font-size:11px;font-weight:500;line-height:1.75;overflow-wrap:anywhere}
+.project-upload-dropzone input[type=file]{display:block;width:100%;max-width:100%;min-width:0;margin:5px 0 0;padding:10px;border:1px solid #e5d7c1;border-radius:7px;background:#fffdf9;color:#5c4937;font:11px/1.5 "DM Sans",sans-serif;cursor:pointer}
+.project-upload-dropzone input[type=file]::file-selector-button{margin:0 10px 0 0;padding:8px 11px;border:0;border-radius:5px;background:#4a3020;color:#fff7e9;font:700 11px "DM Sans",sans-serif;cursor:pointer}
+.project-upload-file-note{color:#9a7a4c;font-size:9px;font-weight:700;letter-spacing:.04em;line-height:1.6;overflow-wrap:anywhere}
+.project-template-dropzone{background:#fffdf8}
+@media(max-width:900px){.project-template-download-card{grid-template-columns:minmax(0,1fr);gap:14px}.project-template-download-link{justify-self:start;width:auto;min-width:min(220px,100%)}.project-template-file-name{grid-column:1}.project-upload-dropzone{padding:20px!important}.project-upload-dropzone input[type=file]{text-align:left}}
+@media(max-width:600px){.project-template-download-card{margin:14px 0;padding:16px;border-radius:10px}.project-template-download-copy h3{font-size:19px}.project-template-download-copy p{font-size:11px;line-height:1.75}.project-template-download-link{width:100%;min-width:0;padding:11px 12px}.project-template-download-link span:first-child{overflow-wrap:anywhere}.project-upload-field-heading{display:grid;gap:7px}.project-upload-field-heading>span{justify-self:start}.project-upload-dropzone{padding:16px 12px!important;gap:8px!important}.project-upload-dropzone-title{font-size:12px}.project-upload-dropzone-help{font-size:10px}.project-upload-dropzone input[type=file]{padding:8px;font-size:10px}.project-upload-dropzone input[type=file]::file-selector-button{display:block;margin:0 auto 8px}.project-upload-file-note{font-size:8px}}
