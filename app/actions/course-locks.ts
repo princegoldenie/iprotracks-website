@@ -18,16 +18,14 @@ async function authorized(courseId: string) {
 export async function acquireCourseEditLock(courseId: string) {
   const ctx = await authorized(courseId);
   if (!ctx.user || !ctx.course) return { ok: false, message: "You are not authorized to edit this course." };
-  const { data: existing } = await ctx.supabase.from("course_edit_locks").select("editor_id,expires_at").eq("course_id", courseId).maybeSingle();
-  if (existing && new Date(existing.expires_at).getTime() > Date.now() && existing.editor_id !== ctx.user.id) {
-    const { data: holder } = await ctx.supabase.from("profiles").select("full_name").eq("id", existing.editor_id).maybeSingle();
-    return { ok: false, holder: holder?.full_name || "Another authorized staff member", expiresAt: existing.expires_at, message: "This course is currently being edited by another staff member." };
+  const { data, error } = await ctx.supabase.rpc("acquire_course_edit_lock", { target_course_id: courseId });
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return { ok: false, message: "Could not establish the editing lock. Refresh and try again." };
+  const result = data as { ok?: boolean; holder_id?: string; expires_at?: string; message?: string };
+  if (!result.ok && result.holder_id) {
+    const { data: holder } = await ctx.supabase.from("profiles").select("full_name").eq("id", result.holder_id).maybeSingle();
+    return { ok: false, holder: holder?.full_name || "Another authorized staff member", expiresAt: result.expires_at, message: result.message || "This course is currently being edited by another staff member." };
   }
-  if (existing && existing.editor_id !== ctx.user.id) await ctx.supabase.from("course_edit_locks").delete().eq("course_id", courseId);
-  const now = new Date();
-  const { error } = await ctx.supabase.from("course_edit_locks").upsert({ course_id: courseId, editor_id: ctx.user.id, acquired_at: now.toISOString(), last_heartbeat_at: now.toISOString(), expires_at: new Date(now.getTime()+120000).toISOString() });
-  if (error) return { ok: false, message: "Could not establish the editing lock. Refresh and try again." };
-  return { ok: true };
+  return { ok: Boolean(result.ok), message: result.message };
 }
 
 export async function heartbeatCourseEditLock(courseId: string) {
