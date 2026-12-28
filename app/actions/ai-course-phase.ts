@@ -74,7 +74,7 @@ Generate exactly two assessments for this module: one module-specific quiz with 
   for(let i=0;i<result.lessons.length;i++){
    const row=result.lessons[i];if(!row||typeof row!=="object"||Array.isArray(row))return {ok:false,error:"Lesson detail structure was invalid."};
    const lesson=row as Record<string,unknown>;const expected=moduleSpec.lessons[i];
-   if(lesson.title!==expected.title||lesson.description!==expected.description||typeof lesson.content!=="string"||lesson.content.trim().length<250)return {ok:false,error:"A lesson title/description drifted from the course blueprint or its content was too brief. Retry this phase."};
+   if(lesson.title!==expected.title||lesson.description!==expected.description||typeof lesson.content!=="string"||lesson.content.trim().length<1200)return {ok:false,error:"A lesson title/description drifted from the course blueprint or its content did not meet the minimum teaching-ready depth (1,200 characters). Retry this phase."};
    lessons.push({title:expected.title,description:expected.description,content:lesson.content.trim()});
   }
   const assessments=[];
