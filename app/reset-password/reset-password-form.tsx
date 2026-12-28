@@ -13,11 +13,31 @@ export default function ResetPasswordForm(){
  const router=useRouter();const [ready,setReady]=useState(false);const [error,setError]=useState("");const [loading,setLoading]=useState(false);
  useEffect(()=>{
   let subscription:{unsubscribe:()=>void}|undefined;
-  try{const client=getSupabaseClient();const {data}=client.auth.onAuthStateChange((event:AuthChangeEvent,session:Session|null)=>{
-   if((event==="PASSWORD_RECOVERY"||event==="INITIAL_SESSION")&&session){setReady(true);setError("");}
-   else if(event==="INITIAL_SESSION"&&!session){setError("This recovery link is invalid or expired. Request a new password-reset link.");}
-  });subscription=data.subscription;}catch{queueMicrotask(()=>setError("Supabase browser configuration is missing. Please contact the academy administrator."));}
-  return ()=>subscription?.unsubscribe();
+  let cancelled=false;
+  try{
+   const client=getSupabaseClient();
+   const {data}=client.auth.onAuthStateChange((event:AuthChangeEvent,session:Session|null)=>{
+    if((event==="PASSWORD_RECOVERY"||event==="INITIAL_SESSION"||event==="SIGNED_IN")&&session){setReady(true);setError("");}
+   });
+   subscription=data.subscription;
+   const code=new URLSearchParams(window.location.search).get("code");
+   if(code){
+    void (async()=>{
+     const {data:sessionData,error:exchangeError}=await client.auth.exchangeCodeForSession(code);
+     if(cancelled)return;
+     if(exchangeError||!sessionData.session){setError("This recovery link could not be verified in this browser. Request a fresh link and open it in the same browser where you requested it.");return;}
+     setReady(true);setError("");
+     window.history.replaceState({},document.title,"/reset-password");
+    })();
+   } else {
+    void client.auth.getSession().then(({data:sessionData})=>{
+     if(cancelled)return;
+     if(sessionData.session){setReady(true);setError("");}
+     else setError("This recovery link is invalid or expired. Request a new password-reset link.");
+    });
+   }
+  }catch{queueMicrotask(()=>setError("Supabase browser configuration is missing. Please contact the academy administrator."));}
+  return ()=>{cancelled=true;subscription?.unsubscribe();};
  },[]);
  async function submit(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setLoading(true);
