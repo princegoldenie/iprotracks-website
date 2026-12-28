@@ -12,8 +12,8 @@ export default async function AcademicAdminPage({ searchParams }: Props) {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!profile || !staffRoles.includes(profile.role)) redirect("/dashboard");
+  const { data: profile } = await supabase.from("profiles").select("role,access_active").eq("id", user.id).maybeSingle();
+  if (!profile || profile.access_active === false || !staffRoles.includes(profile.role)) redirect("/dashboard");
 
   const { data: courses } = await supabase.from("courses")
     .select("id,title,status,category,updated_at")
