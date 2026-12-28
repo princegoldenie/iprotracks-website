@@ -855,6 +855,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_course_edit_lock: { Args: { target_course_id: string }; Returns: Json }
       consume_lms_assistant_quota: {
         Args: Record<PropertyKey, never>
         Returns: string
