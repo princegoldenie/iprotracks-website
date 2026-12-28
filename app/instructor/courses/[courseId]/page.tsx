@@ -9,6 +9,7 @@ import LessonImageInserter from "@/components/learning/lesson-image-inserter";
 import CourseCoverImageManager from "@/components/instructor/course-cover-image-manager";
 import CourseEditPresence from "@/components/instructor/course-edit-presence";
 import SharedCourseAuthoringContext from "@/components/instructor/shared-course-authoring-context";
+import CourseAuthoringLockBoundary from "@/components/instructor/course-authoring-lock-boundary";
 
 type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ error?: string; notice?: string }> };
 const staffRoles = ["academic_admin", "admin", "super_admin"];
@@ -61,7 +62,7 @@ export default async function InstructorCoursePage({ params, searchParams }: Pro
         <div className="instructor-hero course-author-hero"><div><div className="eyebrow eyebrow-dark">COURSE AUTHORING · LESSON MANAGEMENT</div><h1>{course.title}</h1><p>{course.description || "Course description has not been added yet."}</p></div><span className={"status-pill status-" + course.status}>{course.status.replace("_", " ")}</span></div>
         <CourseEditPresence courseId={courseId} userId={user.id} initialLock={activeLock && new Date(activeLock.expires_at).getTime() > Date.now() ? { editor_id: activeLock.editor_id, expires_at: activeLock.expires_at, full_name: lockProfile?.full_name || null } : null} superAdmin={profile.role === "super_admin"} />
         <SharedCourseAuthoringContext courseId={courseId} initialContext={sharedContextRow?.shared_context || ""} initialUpdatedByName={contextEditorProfile?.full_name || null} readOnly={isLockedByOther} />
-        <fieldset disabled={isLockedByOther} className="course-edit-locked-fieldset" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <CourseAuthoringLockBoundary courseId={courseId} userId={user.id} initiallyLockedByOther={isLockedByOther}>
         {messages.error && <div className="auth-alert error" role="alert">{messages.error}</div>}
         {messages.notice && <div className="auth-alert" role="status">{messages.notice}</div>}
         {course.review_notes && <div className="review-note-panel"><strong>Academic feedback</strong><p>{course.review_notes}</p></div>}
@@ -75,7 +76,7 @@ export default async function InstructorCoursePage({ params, searchParams }: Pro
         {course.status === "submitted" && <div className="auth-alert">This course is submitted and frozen for academic review. If revisions are required, academic staff will return it to draft.</div>}
         {course.status === "approved" && <div className="auth-alert">This course is approved and awaiting publication. Authoring is closed until academic staff return it for revision.</div>}
         {course.status === "published" && <div className="auth-alert">This course is published. New lesson drafts remain hidden until academic staff review them.</div>}
-        </fieldset>
+        </CourseAuthoringLockBoundary>
       </section>
     </main>
   );
