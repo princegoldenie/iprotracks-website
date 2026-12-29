@@ -30,7 +30,7 @@ export default function ResetPasswordForm(){
      window.history.replaceState({},document.title,"/reset-password");
     })();
    } else {
-    void client.auth.getSession().then((result:{data:{session:Session|null}})=>{
+    void client.auth.getSession().then((result: Awaited<ReturnType<typeof client.auth.getSession>>)=>{
      if(cancelled)return;
      if(result.data.session){setReady(true);setError("");}
      else setError("This recovery link is invalid or expired. Request a new password-reset link.");
