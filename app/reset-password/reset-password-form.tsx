@@ -30,9 +30,9 @@ export default function ResetPasswordForm(){
      window.history.replaceState({},document.title,"/reset-password");
     })();
    } else {
-    void client.auth.getSession().then(({data:sessionData})=>{
+    void client.auth.getSession().then((result:{data:{session:Session|null}})=>{
      if(cancelled)return;
-     if(sessionData.session){setReady(true);setError("");}
+     if(result.data.session){setReady(true);setError("");}
      else setError("This recovery link is invalid or expired. Request a new password-reset link.");
     });
    }
