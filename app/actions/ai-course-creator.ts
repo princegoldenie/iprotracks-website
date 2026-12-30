@@ -159,7 +159,7 @@ function selectLevelSource(source:string,level:string):string{
  const selected=normalized==="beginner"?["beginner","basic","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:["beginner","basic","foundation","entry level","intermediate","advanced","expert"];
  const lines=source.split(/\r?\n/);
  const headings:{index:number;level:string}[]=[];
- const headingPattern=/^(?:#{1,6}\\s*)?(beginner|basic|foundation|entry level|intermediate|advanced|expert)(?:\\s+level)?(?:\\s*[:：-].*)?$/i;
+ const headingPattern=/^(?:#{1,6}\s*)?(beginner|basic|foundation|entry level|intermediate|advanced|expert)(?:\s+level)?(?:\s*[:：-].*)?$/i;
  for(let i=0;i<lines.length;i++){
   const match=lines[i].trim().match(headingPattern);
   if(match){const name=match[1].toLowerCase();const canonical=name==="basic"||name==="foundation"||name==="entry level"?"beginner":name==="expert"?"advanced":name;headings.push({index:i,level:canonical});}
@@ -189,8 +189,7 @@ export async function generateCourseOutlineAction(formData:FormData):Promise<Gen
  const sourceBrief=String(formData.get("sourceBrief")??"").trim();
  const sourceFile=formData.get("sourceFile");let uploadedSource="";
  if(sourceFile instanceof File&&sourceFile.size>0){try{uploadedSource=await extractUploadedSpecification(sourceFile);}catch(error){return {ok:false,error:error instanceof Error?error.message:"The uploaded source could not be extracted."};}}
- const rawSourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\\n\\n").slice(0,60000);\n const sourceMaterial=selectLevelSource(rawSourceMaterial,level);
- if(topic.length<3||topic.length>300||audience.length<3||audience.length>500||purpose.length<10||purpose.length>1500||!Number.isInteger(durationHours)||durationHours<1||durationHours>2000||sourceBrief.length>10000){
+ const rawSourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\n\n").slice(0,60000);\n const sourceMaterial=selectLevelSource(rawSourceMaterial,level);\n if(topic.length<3||topic.length>300||audience.length<3||audience.length>500||purpose.length<10||purpose.length>1500||!Number.isInteger(durationHours)||durationHours<1||durationHours>2000||sourceBrief.length>10000){
   return {ok:false,error:"Please complete the topic, audience, purpose, duration, and ensure each field stays within its length limit."};
  }
 
