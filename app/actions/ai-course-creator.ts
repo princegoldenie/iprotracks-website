@@ -156,22 +156,38 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
 
 function selectLevelSource(source:string,level:string):string{
  const normalized=level.trim().toLowerCase();
- const selected=normalized==="beginner"?["beginner","basic","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:["beginner","basic","foundation","entry level","intermediate","advanced","expert"];
+ const selectedNames=normalized==="beginner"?["basic","beginner","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:["basic","beginner","foundation","entry level","intermediate","advanced","expert"];
+ const canonical=(name:string)=>name==="basic"||name==="beginner"||name==="foundation"||name==="entry level"?"beginner":name==="expert"?"advanced":name;
+ const wanted=new Set(selectedNames.map(canonical));
  const lines=source.split(/\r?\n/);
- const headings:{index:number;level:string}[]=[];
- const headingPattern=/^(?:#{1,6}\s*)?(beginner|basic|foundation|entry level|intermediate|advanced|expert)(?:\s+level)?(?:\s*[:：-].*)?$/i;
- for(let i=0;i<lines.length;i++){
-  const match=lines[i].trim().match(headingPattern);
-  if(match){const name=match[1].toLowerCase();const canonical=name==="basic"||name==="foundation"||name==="entry level"?"beginner":name==="expert"?"advanced":name;headings.push({index:i,level:canonical});}
+ const levelHeader=/^\s*(?:#{1,6}\s*)?(basic|beginner|foundation|entry level|intermediate|advanced|expert)(?:\s+level)?\s*$/i;
+ const detailedIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED MODULES\s*$/i.test(line.trim()));
+ const startSearch=detailedIndex>=0?detailedIndex:0;
+ const sectionHeaders:{index:number;level:string}[]=[];
+ for(let i=startSearch;i<lines.length;i++){
+  const match=lines[i].trim().match(levelHeader);
+  if(match)sectionHeaders.push({index:i,level:canonical(match[1].toLowerCase())});
  }
- const canonicalSelected=normalized==="mixed level"?["beginner","intermediate","advanced"]:selected.map(name=>name==="basic"||name==="foundation"||name==="entry level"?"beginner":name==="expert"?"advanced":name);
- const first=headings.find(h=>canonicalSelected.includes(h.level));
- if(first&&headings.length>1){
-  const next=headings.find(h=>h.index>first.index&&!canonicalSelected.includes(h.level));
-  const segment=lines.slice(first.index,next?next.index:lines.length).join("\n").trim();
-  if(segment.length>=300)return segment.slice(0,18000);
+ const selectedHeader=sectionHeaders.find(h=>wanted.has(h.level));
+ if(selectedHeader){
+  const nextLevel=sectionHeaders.find(h=>h.index>selectedHeader.index);
+  const nextMajor=lines.findIndex((line,index)=>index>selectedHeader.index&&/^\s*(?:#{1,6}\s*)?7\.?\s*COURSE DELIVERY\s*$/i.test(line.trim()));
+  const endCandidates=[nextLevel?.index,nextMajor>=0?nextMajor:undefined].filter((value):value is number=>value!==undefined);
+  const end=endCandidates.length?Math.min(...endCandidates):lines.length;
+  const selected=lines.slice(selectedHeader.index,end).join("\n").trim();
+  if(selected.length>=300)return selected.slice(0,24000);
  }
- return source.slice(0,18000);
+ // If the specification's detailed level layout cannot be reliably isolated,
+ // return only the course-structure overview instead of sending all levels.
+ const structureIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?5\.?\s*COURSE STRUCTURE\s*$/i.test(line.trim()));
+ if(structureIndex>=0){
+  const nextMajor=lines.findIndex((line,index)=>index>structureIndex&&/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED MODULES\s*$/i.test(line.trim()));
+  const structure=lines.slice(structureIndex,nextMajor>=0?nextMajor:lines.length);
+  const headings=structure.map((line,index)=>({index,match:line.trim().match(levelHeader)})).filter(x=>x.match);
+  const first=headings.find(x=>wanted.has(canonical(x.match![1].toLowerCase())));
+  if(first){const next=headings.find(x=>x.index>first.index&&!wanted.has(canonical(x.match![1].toLowerCase())));const overview=structure.slice(first.index,next?next.index:structure.length).join("\n").trim();if(overview.length>=200)return overview.slice(0,12000);}
+ }
+ return "";
 }
 
 export async function generateCourseOutlineAction(formData:FormData):Promise<GenerateResult>{
@@ -190,7 +206,7 @@ export async function generateCourseOutlineAction(formData:FormData):Promise<Gen
  const sourceFile=formData.get("sourceFile");let uploadedSource="";
  if(sourceFile instanceof File&&sourceFile.size>0){try{uploadedSource=await extractUploadedSpecification(sourceFile);}catch(error){return {ok:false,error:error instanceof Error?error.message:"The uploaded source could not be extracted."};}}
  const rawSourceMaterial=[sourceBrief,uploadedSource].filter(Boolean).join("\n\n").slice(0,60000);
- const sourceMaterial=selectLevelSource(rawSourceMaterial,level);
+ const sourceMaterial=selectLevelSource(rawSourceMaterial,level);\n if(rawSourceMaterial&&!sourceMaterial)return {ok:false,error:"Could not reliably isolate the selected level in this specification. Please check that the document clearly labels its level sections; ICC stopped rather than mixing levels."};
  if(topic.length<3||topic.length>300||audience.length<3||audience.length>500||purpose.length<10||purpose.length>1500||!Number.isInteger(durationHours)||durationHours<1||durationHours>2000||sourceBrief.length>10000){
   return {ok:false,error:"Please complete the topic, audience, purpose, duration, and ensure each field stays within its length limit."};
  }
