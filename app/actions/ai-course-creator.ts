@@ -44,8 +44,8 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
  if(selected==="unknown")return {text:source};
  const lines=source.replace(/\u0000/g,"").split(/\r?\n/);
  const canonicalHeading=(line:string)=>line.trim().replace(/^#+\s*/,"").replace(/^\d+[.)\-:]\s*/,"").replace(/[：:]$/,"").trim();
- const isLevelHeading=(line:string)=>/^(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s+level)?$/i.test(canonicalHeading(line));
- const matchesSelected=(line:string)=>{const m=canonicalHeading(line).match(/^(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s+level)?$/i);return Boolean(m&&normalizeCourseLevel(m[1])===selected);};
+ const isLevelHeading=(line:string)=>/^(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s+level)?(?:\s*\([^)]*\))?$/i.test(canonicalHeading(line));
+ const matchesSelected=(line:string)=>{const m=canonicalHeading(line).match(/^(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s+level)?(?:\s*\([^)]*\))?$/i);return Boolean(m&&normalizeCourseLevel(m[1])===selected);};
  // The document repeats level names in the overview and detailed curriculum.
  // Always prefer the DETAILED MODULES section; otherwise the ICC may send only
  // the overview to the model and lose the prescribed module list.
