@@ -11,7 +11,7 @@ export type AiModuleDraft={title:string;description:string;lessons:AiLessonDraft
 export type AiQuestionDraft={prompt:string;question_type:"multiple_choice"|"short_answer";options:string[];correct_answer:string;points:number;order_number:number};
 export type AiAssessmentDraft={title:string;description:string;assessment_type:"quiz"|"project";module_order_number:number|null;passing_score:number;attempts_allowed:number;questions:AiQuestionDraft[]};
 export type AiCourseDraft={title:string;description:string;category:string;level:string;duration_hours:number;learning_objectives:string[];modules:AiModuleDraft[];assessments:AiAssessmentDraft[]};
-type GenerateResult={ok:true;draft:AiCourseDraft}|{ok:false;error:string};
+type GenerateResult={ok:true;draft:AiCourseDraft;sourceMaterial:string}|{ok:false;error:string};
 
 const creatorRoles=["instructional_designer","academic_admin","admin","super_admin"];
 const message=(value:string)=>encodeURIComponent(value.slice(0,180));
@@ -42,30 +42,39 @@ function normalizeCourseLevel(value:string):"beginner"|"intermediate"|"advanced"
 function selectSpecificationLevel(source:string,selectedLevel:string):{text:string;error?:string}{
  const selected=normalizeCourseLevel(selectedLevel);
  if(selected==="unknown")return {text:source};
- const lines=source.split(/\r?\n/);
- const headings:Array<{index:number;level:"beginner"|"intermediate"|"advanced"}>=[];
- const headingPattern=/^\s*(?:#{1,6}\s*)?(?:\d+[.)\-:]\s*)?(?:(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s*\/\s*(?:basic|beginner))?(?:\s+level)?|level\s*\d+\s*[:\-–]\s*(basic|beginner|intermediate|advanced))\s*[:\-–]?\s*$/i;
- for(let i=0;i<lines.length;i++){
-  const match=lines[i].match(headingPattern);const label=(match?.[1]||match?.[2]||"").toLowerCase();
-  if(label)headings.push({index:i,level:normalizeCourseLevel(label) as "beginner"|"intermediate"|"advanced"});
+ const lines=source.replace(/\\u0000/g,"").split(/\\r?\\n/);
+ const canonicalHeading=(line:string)=>line.trim().replace(/^#+\\s*/,"").replace(/^\\d+[.)\\-:]\\s*/,"").replace(/[：:]$/,"").trim();
+ const isLevelHeading=(line:string)=>/^(?:level\\s*\\d*\\s*[:\\-–]\\s*)?(basic|beginner|intermediate|advanced)(?:\\s+level)?$/i.test(canonicalHeading(line));
+ const matchesSelected=(line:string)=>{const m=canonicalHeading(line).match(/^(?:level\\s*\\d*\\s*[:\\-–]\\s*)?(basic|beginner|intermediate|advanced)(?:\\s+level)?$/i);return Boolean(m&&normalizeCourseLevel(m[1])===selected);};
+ // The document repeats level names in the overview and detailed curriculum.
+ // Always prefer the DETAILED MODULES section; otherwise the ICC may send only
+ // the overview to the model and lose the prescribed module list.
+ const detailedIndex=lines.findIndex(line=>/^\\s*(?:#{1,6}\\s*)?6\\.?\\s*DETAILED\\s+MODULES\\s*$/i.test(line.trim()));
+ let sectionStart=-1;
+ let sectionEnd=lines.length;
+ if(detailedIndex>=0){
+  for(let i=detailedIndex+1;i<lines.length;i++){if(isLevelHeading(lines[i])&&matchesSelected(lines[i])){sectionStart=i;break;}}
+  if(sectionStart>=0){for(let i=sectionStart+1;i<lines.length;i++){if(isLevelHeading(lines[i])){sectionEnd=i;break;}}}
  }
- if(headings.length===0){
-  if(/\b(?:basic|beginner|intermediate|advanced)\s+level\b/i.test(source))return {text:"",error:"The specification appears to contain course levels, but the ICC could not safely identify their section boundaries. Please use clear standalone headings such as 'Basic Level', 'Beginner Level', 'Intermediate Level', or 'Advanced Level'. Nothing has been saved."};
-  return {text:source};
+ // Some official single-level specifications do not have a DETAILED MODULES
+ // heading. In that case isolate the selected level from COURSE STRUCTURE.
+ if(sectionStart<0){
+  const structureIndex=lines.findIndex(line=>/^\\s*(?:#{1,6}\\s*)?5\\.?\\s*COURSE\\s+STRUCTURE\\s*$/i.test(line.trim()));
+  if(structureIndex>=0){
+   for(let i=structureIndex+1;i<lines.length;i++){if(isLevelHeading(lines[i])&&matchesSelected(lines[i])){sectionStart=i;break;}}
+   if(sectionStart>=0){for(let i=sectionStart+1;i<lines.length;i++){if(isLevelHeading(lines[i])){sectionEnd=i;break;}}}
+  }
  }
- const selectedIndex=headings.findIndex(item=>item.level===selected);
- if(selectedIndex<0){
-  const requested=selected==="beginner"?"Beginner/Basic":selected;
-  return {text:"",error:"The uploaded specification contains level sections, but no "+requested+" section could be identified. Please check the selected level or the document headings. Nothing has been saved."};
- }
- const start=headings[selectedIndex].index;
- const next=headings.find(item=>item.index>start);
- const section=lines.slice(start,next?next.index:lines.length).join("\n").trim();
- if(section.length<100)return {text:"",error:"The selected level section appears too short to extract safely. Please check the source document. Nothing has been saved."};
+ if(sectionStart<0)return {text:"",error:"The uploaded specification was readable, but the ICC could not locate the selected "+(selected==="beginner"?"Basic/Beginner":selected)+" curriculum section. Please check that the document contains a clearly labelled level section. Nothing has been saved."};
+ let section=lines.slice(sectionStart,sectionEnd).join("\\n").trim();
+ // Retain the selected module section only. A detailed section must contain
+ // at least one explicit module heading; overview-only fragments are unsafe.
+ const moduleHeadings=section.match(/^\\s*(?:Module|MODULE)\\s+\\d+\\s*[:.\\-–]/gm)||[];
+ if(moduleHeadings.length===0)return {text:"",error:"The selected level heading was found, but no detailed module titles followed it. ICC stopped rather than inventing the module structure. Please check the specification's Detailed Modules section."};
+ if(section.length<150)return {text:"",error:"The selected level section appears too short to extract safely. Please check the source document. Nothing has been saved."};
  if(section.length>35000)return {text:"",error:"The selected level section is still too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
  return {text:section};
 }
-
 async function requireCourseCreator(){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
@@ -316,7 +325,7 @@ STRICT LEVEL SCOPE: Generate ONLY the selected course level (${level}). Identify
   let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return {ok:false,error:"The AI response was not valid JSON. Please retry with a more concise request."};}
   const draft=validateCourseDraft(parsed);
   if(!draft)return {ok:false,error:"The AI returned a course outline outside the required structure or limits. Please retry; nothing has been saved."};
-  return {ok:true,draft};
+  return {ok:true,draft,sourceMaterial};
  }catch(error){
   const detail=error instanceof Error?error.message:"Unknown provider error";
   return {ok:false,error:detail.includes("Timeout")?"The AI request timed out. Try a smaller course scope or shorter source brief.":"AI generation could not reach the provider. Please retry later."};
