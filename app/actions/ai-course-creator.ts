@@ -41,9 +41,9 @@ function normalizeCourseLevel(value:string):"beginner"|"intermediate"|"advanced"
 function selectSpecificationLevel(source:string,selectedLevel:string):{text:string;error?:string}{
  const selected=normalizeCourseLevel(selectedLevel);
  if(selected==="unknown")return {text:source};
- const lines=source.split(/\\r?\\n/);
+ const lines=source.split(/\r?\n/);
  const headings:Array<{index:number;level:"beginner"|"intermediate"|"advanced"}>=[];
- const headingPattern=/^\\s*(?:#{1,6}\\s*)?(?:\\d+[.)\\-:]\\s*)?(?:(?:level\\s*\\d*\\s*[:\\-–]\\s*)?(basic|beginner|intermediate|advanced)(?:\\s*\\/\\s*(?:basic|beginner))?(?:\\s+level)?|level\\s*\\d+\\s*[:\\-–]\\s*(basic|beginner|intermediate|advanced))\\s*[:\\-–]?\\s*$/i;
+ const headingPattern=/^\s*(?:#{1,6}\s*)?(?:\d+[.)\-:]\s*)?(?:(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s*\/\s*(?:basic|beginner))?(?:\s+level)?|level\s*\d+\s*[:\-–]\s*(basic|beginner|intermediate|advanced))\s*[:\-–]?\s*$/i;
  for(let i=0;i<lines.length;i++){
   const match=lines[i].match(headingPattern);const label=(match?.[1]||match?.[2]||"").toLowerCase();
   if(label)headings.push({index:i,level:normalizeCourseLevel(label) as "beginner"|"intermediate"|"advanced"});
@@ -56,7 +56,7 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
  }
  const start=headings[selectedIndex].index;
  const next=headings.find(item=>item.index>start);
- const section=lines.slice(start,next?next.index:lines.length).join("\\n").trim();
+ const section=lines.slice(start,next?next.index:lines.length).join("\n").trim();
  if(section.length<100)return {text:"",error:"The selected level section appears too short to extract safely. Please check the source document. Nothing has been saved."};
  if(section.length>35000)return {text:"",error:"The selected level section is still too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
  return {text:section};
