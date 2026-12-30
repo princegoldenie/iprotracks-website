@@ -339,7 +339,8 @@ export async function saveAiCourseDraftAction(formData:FormData):Promise<{ok:fal
  let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return {ok:false,error:"Draft JSON is not valid. Correct it in the editor and try again."};}
  const draft=validateCourseDraft(parsed);
  if(!draft)return {ok:false,error:"Draft validation failed: "+explainDraftValidation(parsed)+" Nothing was saved."};
- const {data:course,error:courseError}=await supabase.from("courses").insert({title:draft.title,description:draft.description,category:draft.category,level:draft.level,duration_hours:draft.duration_hours,price:0,currency:"NGN",learning_objectives:draft.learning_objectives,instructor_id:user.id,status:"draft"}).select("id").single();
+ const courseCode=String(formData.get("courseCode")??"").trim().toUpperCase();if(courseCode.length>40||(courseCode&&!/^[A-Z0-9][A-Z0-9._-]*$/.test(courseCode)))return {ok:false,error:"Course code must be 1–40 characters using letters, numbers, dots, underscores or hyphens."};
+ const {data:course,error:courseError}=await supabase.from("courses").insert({title:draft.title,description:draft.description,category:draft.category,level:draft.level,course_code:courseCode||null,duration_value:draft.duration_hours,duration_unit:"hours",duration_hours:draft.duration_hours,price:0,currency:"NGN",learning_objectives:draft.learning_objectives,instructor_id:user.id,status:"draft"}).select("id").single();
  if(courseError||!course)return {ok:false,error:"Course draft could not be created: "+(courseError?.message||"No course row was returned.")};
  const rollback=async()=>{await supabase.from("courses").delete().eq("id",course.id);};
  const moduleRows=draft.modules.map((moduleDraft,index)=>({course_id:course.id,title:moduleDraft.title,description:moduleDraft.description,order_number:index+1}));
