@@ -18,7 +18,7 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
   if (!profile || profile.access_active === false || !authorRoles.includes(profile.role)) redirect("/dashboard");
 
   let query = supabase.from("courses").select("id,title,status,category,course_code,duration_value,duration_unit,created_at").order("created_at", { ascending: false });
-  if (!["academic_admin", "admin", "super_admin"].includes(profile.role)) query = query.eq("instructor_id", user.id);
+  if (profile.role !== "super_admin") query = query.or("instructor_id.eq."+user.id+",status.neq.draft");
   const { data: courses } = await query;
 
   const courseIds = (courses || []).map((course) => course.id);
