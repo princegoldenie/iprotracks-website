@@ -48,7 +48,10 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
   const match=lines[i].match(headingPattern);const label=(match?.[1]||match?.[2]||"").toLowerCase();
   if(label)headings.push({index:i,level:normalizeCourseLevel(label) as "beginner"|"intermediate"|"advanced"});
  }
- if(headings.length===0)return {text:source};
+ if(headings.length===0){
+  if(/\b(?:basic|beginner|intermediate|advanced)\s+level\b/i.test(source))return {text:"",error:"The specification appears to contain course levels, but the ICC could not safely identify their section boundaries. Please use clear standalone headings such as 'Basic Level', 'Beginner Level', 'Intermediate Level', or 'Advanced Level'. Nothing has been saved."};
+  return {text:source};
+ }
  const selectedIndex=headings.findIndex(item=>item.level===selected);
  if(selectedIndex<0){
   const requested=selected==="beginner"?"Beginner/Basic":selected;
