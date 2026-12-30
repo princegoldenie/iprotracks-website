@@ -13,7 +13,7 @@ const upcomingPathways=[
 export default async function CoursesPage(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
- const {data:courses,error}=await supabase.from("courses").select("id,title,description,image,category,level,duration_hours,price,currency").eq("status","published").order("created_at",{ascending:false});
+ const {data:courses,error}=await supabase.from("courses").select("id,title,description,image,category,level,course_code,duration_value,duration_unit,duration_hours,price,currency").eq("status","published").order("created_at",{ascending:false});
  return <main className="catalog-page"><header className="catalog-header"><Link className="brand" href="/"><span className="brand-mark">IP</span><span className="brand-name"><strong>IPPN</strong><small>iProTracks</small></span></Link><nav><Link href="/">Home</Link>{user?<WorkspaceMobileMenu/>:<><Link href="/login">Sign in</Link><Link className="header-cta" href="/signup">Join iProTracks ↗</Link></>}</nav></header><section className="catalog-hero"><div className="eyebrow">IPPN GLOBAL ACADEMY · COURSE CATALOG</div><h1>Choose a path.<br/><em>Build real capability.</em></h1><p>Learn practical skills, build evidence of your capability and prepare for meaningful opportunities.</p></section>
  <section className="catalog-content">
   <div className="catalog-pathway-heading"><div><div className="eyebrow eyebrow-dark">LEARN WITH IPROTRACKS</div><h2>Our learning pathways</h2></div><p>Two course categories are open now. Two more are being prepared for a future release.</p></div>
