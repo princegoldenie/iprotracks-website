@@ -17,7 +17,7 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
   const { data: profile } = await supabase.from("profiles").select("role,access_active").eq("id", user.id).maybeSingle();
   if (!profile || profile.access_active === false || !authorRoles.includes(profile.role)) redirect("/dashboard");
 
-  let query = supabase.from("courses").select("id,title,status,category,created_at").order("created_at", { ascending: false });
+  let query = supabase.from("courses").select("id,title,status,category,course_code,duration_value,duration_unit,created_at").order("created_at", { ascending: false });
   if (!["academic_admin", "admin", "super_admin"].includes(profile.role)) query = query.eq("instructor_id", user.id);
   const { data: courses } = await query;
 
@@ -67,14 +67,15 @@ export default async function InstructorStudioPage({ searchParams }: Props) {
           <section className="authoring-panel"><div className="panel-eyebrow">START A NEW TRACK</div><h2>Create a course draft</h2><p className="panel-description">Set the course title, subject area and learning level. Core Course or Short Course classification will be managed as a separate programme setting in the next authoring update.</p>
             <form className="authoring-form" action={createCourseAction}>
               <label>Course title<input name="title" placeholder="e.g. Professional Web Development" minLength={3} maxLength={120} required /></label>
+              <label>Course code <input name="courseCode" maxLength={40} placeholder="e.g. IPPN-PFT-BAS" autoCapitalize="characters" /></label>
               <label>Course description<textarea name="description" rows={4} maxLength={2000} placeholder="Describe the learning journey and practical value." /></label>
               <div className="form-two-columns"><label>Subject area<select name="category" defaultValue=""><option value="">Choose subject area</option><option>Technology</option><option>Business</option><option>Creative</option><option>Professional development</option><option>Leadership</option><option>Other</option></select></label><label>Level<select name="level" defaultValue=""><option value="">Choose level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>All levels</option></select></label></div>
-              <div className="form-two-columns"><label>Duration (hours)<input name="durationHours" type="number" min={1} max={2000} placeholder="e.g. 40" /></label><label>Price (NGN)<input name="price" type="number" min={0} max={100000000} step="0.01" defaultValue={0} required /></label></div>
+              <div className="form-two-columns"><label>Duration <input name="durationValue" type="number" min={0.25} max={2000} step="0.25" placeholder="e.g. 4" /></label><label>Duration unit <select name="durationUnit" defaultValue="hours"><option value="hours">Hours</option><option value="days">Days</option><option value="weeks">Weeks</option></select></label></div><label>Price (NGN)<input name="price" type="number" min={0} max={100000000} step="0.01" defaultValue={0} required /></label>
               <button className="button-primary" type="submit">Create course draft <span>↗</span></button>
             </form>
           </section>
           <section className="authoring-panel course-list-panel"><div className="panel-eyebrow">YOUR AUTHORING QUEUE</div><h2>Courses</h2><p className="panel-description">{courses?.length||0} course draft(s) and track(s) in your workspace.</p>
-            {courses?.length?<div className="authoring-course-list">{courses.map(course=><Link className="authoring-course-item" href={"/instructor/courses/"+course.id} key={course.id}><span className="course-item-icon">↗</span><span className="course-item-info"><strong>{course.title}</strong><small>{course.category||"Uncategorized"} · Manage lessons</small></span><span className={"status-pill status-"+course.status}>{course.status.replace("_"," ")}</span></Link>)}</div>:<div className="catalog-empty catalog-empty-small"><p>Your course queue is empty. Create your first course draft to begin.</p></div>}
+            {courses?.length?<div className="authoring-course-list">{courses.map(course=><Link className="authoring-course-item" href={"/instructor/courses/"+course.id} key={course.id}><span className="course-item-icon">↗</span><span className="course-item-info"><strong>{course.title}</strong><small>{course.course_code ? course.course_code+" · " : ""}{course.category||"Uncategorized"}{course.duration_value ? " · "+Number(course.duration_value)+" "+(course.duration_unit||"hours") : ""} · Manage lessons</small></span><span className={"status-pill status-"+course.status}>{course.status.replace("_"," ")}</span></Link>)}</div>:<div className="catalog-empty catalog-empty-small"><p>Your course queue is empty. Create your first course draft to begin.</p></div>}
           </section>
         </div>
       </section>
