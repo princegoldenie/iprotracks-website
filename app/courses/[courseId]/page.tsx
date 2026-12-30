@@ -12,7 +12,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
 
   const supabase = await createClient();
   const { data: course, error } = await supabase.from("courses")
-    .select("id,title,description,category,level,duration_hours,price,currency,learning_objectives")
+    .select("id,title,description,category,level,course_code,duration_value,duration_unit,duration_hours,price,currency,learning_objectives")
     .eq("id", courseId).eq("status", "published").maybeSingle();
   if (error || !course) notFound();
 
@@ -50,7 +50,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         <div className="eyebrow">{course.category || "IPPN PRACTICAL TRACK"}</div>
         <h1>{course.title}</h1>
         <p>{course.description || "A practical learning pathway from IPPN Global Academy."}</p>
-        <div className="course-detail-meta">{course.level && <span>{course.level}</span>}{course.duration_hours && <span>{course.duration_hours} learning hours</span>}<span>{course.price === 0 ? "Free" : `${course.currency || "NGN"} ${Number(course.price).toLocaleString("en-NG")}`}</span></div>
+        <div className="course-detail-meta">{course.course_code && <span>Course code: {course.course_code}</span>}{course.level && <span>{course.level}</span>}{(course.duration_value ?? course.duration_hours) && <span>{Number(course.duration_value ?? course.duration_hours)} learning {course.duration_unit || "hours"}</span>}<span>{course.price === 0 ? "Free" : `${course.currency || "NGN"} ${Number(course.price).toLocaleString("en-NG")}`}</span></div>
         {messages.error && <div className="auth-alert error" role="alert">{messages.error}</div>}
         {messages.notice && <div className="auth-alert" role="status">{messages.notice}</div>}
         {payment?.status === "rejected" && payment.admin_note && <div className="review-note-panel"><strong>Payment feedback</strong><p>{payment.admin_note}</p></div>}
