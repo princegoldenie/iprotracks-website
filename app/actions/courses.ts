@@ -32,15 +32,18 @@ export async function createCourseAction(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
   const level = String(formData.get("level") ?? "").trim();
-  const durationRaw = String(formData.get("durationHours") ?? "").trim();
+  const durationRaw = String(formData.get("durationValue") ?? "").trim();
+  const durationUnit = String(formData.get("durationUnit") ?? "hours").trim().toLowerCase();
+  const courseCode = String(formData.get("courseCode") ?? "").trim();
   const priceRaw = String(formData.get("price") ?? "0").trim();
-  const durationHours = durationRaw ? Number(durationRaw) : null;
+  const durationValue = durationRaw ? Number(durationRaw) : null;
+  const durationHours = durationValue === null ? null : Math.round(durationValue * (durationUnit === "days" ? 8 : durationUnit === "weeks" ? 40 : 1));
   const price = Number(priceRaw);
 
   if (title.length < 3 || title.length > 120 || description.length > 2000) {
     redirect("/instructor?error=" + notice("Course title must be 3–120 characters; description must be 2,000 characters or less."));
   }
-  if ((durationHours !== null && (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 2000)) || !Number.isFinite(price) || price < 0 || price > 100000000) {
+  if ((durationValue !== null && (!Number.isInteger(durationValue) || durationValue < 1 || durationValue > 2000)) || !["hours","days","weeks"].includes(durationUnit) || courseCode.length > 40 || !Number.isFinite(price) || price < 0 || price > 100000000) {
     redirect("/instructor?error=" + notice("Enter a valid course duration and non-negative price."));
   }
 
@@ -52,6 +55,9 @@ export async function createCourseAction(formData: FormData) {
       category: category || null,
       level: level || null,
       duration_hours: durationHours,
+      duration_value: durationValue,
+      duration_unit: durationUnit,
+      course_code: courseCode || null,
       price,
       currency: "NGN",
       learning_objectives: [],
@@ -395,9 +401,12 @@ export async function updateCourseAction(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
   const level = String(formData.get("level") ?? "").trim();
-  const durationRaw = String(formData.get("durationHours") ?? "").trim();
+  const durationRaw = String(formData.get("durationValue") ?? "").trim();
+  const durationUnit = String(formData.get("durationUnit") ?? "hours").trim().toLowerCase();
+  const courseCode = String(formData.get("courseCode") ?? "").trim();
   const priceRaw = String(formData.get("price") ?? "0").trim();
-  const durationHours = durationRaw ? Number(durationRaw) : null;
+  const durationValue = durationRaw ? Number(durationRaw) : null;
+  const durationHours = durationValue === null ? null : Math.round(durationValue * (durationUnit === "days" ? 8 : durationUnit === "weeks" ? 40 : 1));
   const price = Number(priceRaw);
   const objectivesRaw = String(formData.get("learningObjectives") ?? "");
   const learningObjectives = objectivesRaw.split("\n").map((item)=>item.trim()).filter(Boolean);
@@ -406,7 +415,7 @@ export async function updateCourseAction(formData: FormData) {
   if (title.length < 3 || title.length > 120 || description.length > 2000 || category.length > 120 || level.length > 80) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Check the course title, description, category, and level lengths."));
   }
-  if ((durationHours !== null && (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 2000)) || !Number.isFinite(price) || price < 0 || price > 100000000) {
+  if ((durationValue !== null && (!Number.isInteger(durationValue) || durationValue < 1 || durationValue > 2000)) || !["hours","days","weeks"].includes(durationUnit) || courseCode.length > 40 || !Number.isFinite(price) || price < 0 || price > 100000000) {
     redirect("/instructor/courses/" + courseId + "?error=" + notice("Enter a valid duration and non-negative course price."));
   }
   if (learningObjectives.length > 20 || learningObjectives.some((item)=>item.length<3||item.length>300)) {
@@ -424,6 +433,9 @@ export async function updateCourseAction(formData: FormData) {
     category: category || null,
     level: level || null,
     duration_hours: durationHours,
+    duration_value: durationValue,
+    duration_unit: durationUnit,
+    course_code: courseCode || null,
     price,
     learning_objectives: learningObjectives,
     updated_at: new Date().toISOString(),
