@@ -360,6 +360,9 @@ export type Database = {
       }
       courses: {
         Row: {
+          course_code: string | null
+          duration_value: number | null
+          duration_unit: string
           category: string | null
           created_at: string | null
           currency: string
@@ -382,6 +385,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          course_code?: string | null
+          duration_value?: number | null
+          duration_unit?: string
           category?: string | null
           created_at?: string | null
           currency?: string
@@ -403,6 +409,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          course_code?: string | null
+          duration_value?: number | null
+          duration_unit?: string
           category?: string | null
           created_at?: string | null
           currency?: string
