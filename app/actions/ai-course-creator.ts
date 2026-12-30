@@ -325,7 +325,7 @@ STRICT LEVEL SCOPE: Generate ONLY the selected course level (${level}). Identify
    const body=await response.json() as {error?:{message?:string};choices?:{finish_reason?:string;message?:{content?:string|null}}[]};
    if(!response.ok){if(response.status===429||response.status>=500){const backup=await requestJsonFallback(prompt,24000);if("raw" in backup)raw=backup.raw;else return {ok:false,error:"Groq was unavailable ("+response.status+"). "+backup.error};}else return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")};}
    const finishReason=body.choices?.[0]?.finish_reason;
-   raw=body.choices?.[0]?.message?.content?.trim()||null;
+   raw=raw||body.choices?.[0]?.message?.content?.trim()||null;
    if(finishReason==="length"){const backup=await requestJsonFallback(prompt,24000);if("raw" in backup)raw=backup.raw;else return {ok:false,error:"Groq reached its output limit. "+backup.error};}
   }else{
    response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.25,maxOutputTokens:24000}}),signal:AbortSignal.timeout(90000)});
