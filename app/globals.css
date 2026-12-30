@@ -317,3 +317,52 @@ h1 em,h2 em { color: #9b6e36; font-style: normal; font-weight: 750; }
 .project-template-dropzone{background:#fffdf8}
 @media(max-width:900px){.project-template-download-card{grid-template-columns:minmax(0,1fr);gap:14px}.project-template-download-link{justify-self:start;width:auto;min-width:min(220px,100%)}.project-template-file-name{grid-column:1}.project-upload-dropzone{padding:20px!important}.project-upload-dropzone input[type=file]{text-align:left}}
 @media(max-width:600px){.project-template-download-card{margin:14px 0;padding:16px;border-radius:10px}.project-template-download-copy h3{font-size:19px}.project-template-download-copy p{font-size:11px;line-height:1.75}.project-template-download-link{width:100%;min-width:0;padding:11px 12px}.project-template-download-link span:first-child{overflow-wrap:anywhere}.project-upload-field-heading{display:grid;gap:7px}.project-upload-field-heading>span{justify-self:start}.project-upload-dropzone{padding:16px 12px!important;gap:8px!important}.project-upload-dropzone-title{font-size:12px}.project-upload-dropzone-help{font-size:10px}.project-upload-dropzone input[type=file]{padding:8px;font-size:10px}.project-upload-dropzone input[type=file]::file-selector-button{display:block;margin:0 auto 8px}.project-upload-file-note{font-size:8px}}
+
+
+/* IPPN authoring experience: calm motion, clear feedback, and accessible loading states */
+.instructor-workspace .authoring-panel,
+.instructor-workspace .instructor-hero,
+.ai-course-creator-form-wrap .ai-privacy-notice,
+.ai-course-creator-form-wrap .auth-alert{
+  animation:ippn-panel-enter .42s cubic-bezier(.2,.75,.25,1) both;
+}
+.instructor-workspace .authoring-panel{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.instructor-workspace .authoring-panel:hover{border-color:#d8c5a6;box-shadow:0 14px 38px rgba(55,35,21,.075)}
+.instructor-workspace .authoring-form input,
+.instructor-workspace .authoring-form select,
+.instructor-workspace .authoring-form textarea{
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+.instructor-workspace .authoring-form input:focus,
+.instructor-workspace .authoring-form select:focus,
+.instructor-workspace .authoring-form textarea:focus{
+  border-color:#b58a4c;box-shadow:0 0 0 3px rgba(181,138,76,.14);outline:none;
+}
+.instructor-workspace .button-primary,
+.instructor-workspace .header-cta,
+.ai-course-creator-form-wrap .button-quiet{
+  transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease;
+}
+.instructor-workspace .button-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 24px rgba(49,31,19,.16)}
+.instructor-workspace .button-primary:active:not(:disabled){transform:translateY(0) scale(.99)}
+.instructor-workspace button:disabled{cursor:wait;opacity:.72}
+.ai-phase-progress{overflow:hidden;background:#eadfce;border-radius:999px}
+.ai-phase-progress>span{display:block;min-height:8px;border-radius:inherit;background:linear-gradient(90deg,#8c6030,#d4ad68);transition:width .65s cubic-bezier(.22,.75,.25,1);position:relative}
+.ai-phase-progress>span:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,rgba(255,255,255,.38) 48%,transparent 72%);transform:translateX(-100%);animation:ippn-progress-shimmer 2.4s ease-in-out infinite}
+.ai-creator-process>div{transition:transform .2s ease,background-color .2s ease,border-color .2s ease}
+.ai-creator-process>div:hover{transform:translateY(-3px);border-color:#c6a36d}
+.authoring-course-item,.grading-overview-row,.catalog-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.authoring-course-item:hover,.grading-overview-row:hover,.catalog-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(49,31,19,.09)}
+.ippn-loading-shell{display:grid;gap:18px;padding:clamp(22px,4vw,48px);max-width:1180px;margin:0 auto}
+.ippn-skeleton{border-radius:12px;background:linear-gradient(100deg,#eee7dc 20%,#faf7f1 38%,#eee7dc 56%);background-size:220% 100%;animation:ippn-skeleton-wave 1.35s ease-in-out infinite}
+.ippn-skeleton-line{height:14px;max-width:520px}
+.ippn-skeleton-title{height:38px;width:min(72%,420px)}
+.ippn-skeleton-card{height:170px}
+@keyframes ippn-panel-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ippn-progress-shimmer{0%,30%{transform:translateX(-110%)}75%,100%{transform:translateX(110%)}}
+@keyframes ippn-skeleton-wave{to{background-position-x:-220%}}
+@media(prefers-reduced-motion:reduce){
+ .instructor-workspace .authoring-panel,.instructor-workspace .instructor-hero,.ai-course-creator-form-wrap .ai-privacy-notice,.ai-course-creator-form-wrap .auth-alert{animation:none}
+ .instructor-workspace .authoring-panel,.instructor-workspace .authoring-form input,.instructor-workspace .authoring-form select,.instructor-workspace .authoring-form textarea,.instructor-workspace .button-primary,.instructor-workspace .header-cta,.ai-phase-progress>span,.authoring-course-item,.grading-overview-row,.catalog-card{transition:none}
+ .ai-phase-progress>span:after,.ippn-skeleton{animation:none}
+}
