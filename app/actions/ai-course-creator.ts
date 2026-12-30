@@ -203,7 +203,8 @@ export async function generateCourseOutlineAction(formData:FormData):Promise<Gen
  if(sourceFile instanceof File&&sourceFile.size>0){try{uploadedSource=await extractUploadedSpecification(sourceFile);}catch(error){return {ok:false,error:error instanceof Error?error.message:"The uploaded source could not be extracted."};}}
  const selectedSource=uploadedSource?selectSpecificationLevel(uploadedSource,level):{text:""};
  if(selectedSource.error)return {ok:false,error:selectedSource.error};
- const sourceMaterial=[sourceBrief,selectedSource.text].filter(Boolean).join("\n\n").slice(0,40000);
+ const sourceMaterial=[sourceBrief,selectedSource.text].filter(Boolean).join("\n\n");
+ if(sourceMaterial.length>40000)return {ok:false,error:"The selected course-level source and brief exceed the 40,000-character input limit. Shorten the brief or split the specification into smaller sections and retry. Nothing has been saved."};
  if(topic.length<3||topic.length>300||audience.length<3||audience.length>500||purpose.length<10||purpose.length>1500||!Number.isInteger(durationHours)||durationHours<1||durationHours>2000||sourceBrief.length>10000){
   return {ok:false,error:"Please complete the topic, audience, purpose, duration, and ensure each field stays within its length limit."};
  }
