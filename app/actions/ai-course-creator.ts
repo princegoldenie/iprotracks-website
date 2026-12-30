@@ -11,7 +11,7 @@ export type AiModuleDraft={title:string;description:string;lessons:AiLessonDraft
 export type AiQuestionDraft={prompt:string;question_type:"multiple_choice"|"short_answer";options:string[];correct_answer:string;points:number;order_number:number};
 export type AiAssessmentDraft={title:string;description:string;assessment_type:"quiz"|"project";module_order_number:number|null;passing_score:number;attempts_allowed:number;questions:AiQuestionDraft[]};
 export type AiCourseDraft={title:string;description:string;category:string;level:string;duration_hours:number;course_code?:string;duration_value?:number;duration_unit?:"hours"|"days"|"weeks";learning_objectives:string[];modules:AiModuleDraft[];assessments:AiAssessmentDraft[]};
-type GenerateResult={ok:true;draft:AiCourseDraft}|{ok:false;error:string};
+type GenerateResult={ok:true;draft:AiCourseDraft;sourceMaterial:string}|{ok:false;error:string};
 
 const creatorRoles=["instructional_designer","academic_admin","admin","super_admin"];
 const message=(value:string)=>encodeURIComponent(value.slice(0,180));
@@ -339,7 +339,7 @@ STRICT LEVEL SCOPE: Generate ONLY the selected course level (${level}). Identify
   let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return {ok:false,error:"The AI response was not valid JSON. Please retry with a more concise request."};}
   const draft=validateCourseDraft(parsed);
   if(!draft)return {ok:false,error:"The AI returned a course outline outside the required structure or limits. Please retry; nothing has been saved."};
-  return {ok:true,draft:{...draft,course_code:courseCode||undefined,duration_value:durationValue,duration_unit:durationUnit as "hours"|"days"|"weeks",duration_hours:durationHours}};
+  return {ok:true,draft:{...draft,course_code:courseCode||undefined,duration_value:durationValue,duration_unit:durationUnit as "hours"|"days"|"weeks",duration_hours:durationHours},sourceMaterial};
  }catch(error){
   const detail=error instanceof Error?error.message:"Unknown provider error";
   return {ok:false,error:detail.includes("Timeout")?"The AI request timed out. Try a smaller course scope or shorter source brief.":"AI generation could not reach the provider. Please retry later."};
