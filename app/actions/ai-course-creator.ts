@@ -157,7 +157,7 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
 function selectLevelSource(source:string,level:string):string{
  const normalized=level.trim().toLowerCase();
  const selected=normalized==="beginner"?["beginner","basic","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:["beginner","basic","foundation","entry level","intermediate","advanced","expert"];
- const lines=source.split(/\\r?\\n/);
+ const lines=source.split(/\r?\n/);
  const headings:{index:number;level:string}[]=[];
  const headingPattern=/^(?:#{1,6}\\s*)?(beginner|basic|foundation|entry level|intermediate|advanced|expert)(?:\\s+level)?(?:\\s*[:：-].*)?$/i;
  for(let i=0;i<lines.length;i++){
@@ -168,7 +168,7 @@ function selectLevelSource(source:string,level:string):string{
  const first=headings.find(h=>canonicalSelected.includes(h.level));
  if(first&&headings.length>1){
   const next=headings.find(h=>h.index>first.index&&!canonicalSelected.includes(h.level));
-  const segment=lines.slice(first.index,next?next.index:lines.length).join("\\n").trim();
+  const segment=lines.slice(first.index,next?next.index:lines.length).join("\n").trim();
   if(segment.length>=300)return segment.slice(0,18000);
  }
  return source.slice(0,18000);
