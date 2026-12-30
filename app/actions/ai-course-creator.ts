@@ -42,14 +42,14 @@ function normalizeCourseLevel(value:string):"beginner"|"intermediate"|"advanced"
 function selectSpecificationLevel(source:string,selectedLevel:string):{text:string;error?:string}{
  const selected=normalizeCourseLevel(selectedLevel);
  if(selected==="unknown")return {text:source};
- const lines=source.replace(/\\u0000/g,"").split(/\\r?\\n/);
- const canonicalHeading=(line:string)=>line.trim().replace(/^#+\\s*/,"").replace(/^\\d+[.)\\-:]\\s*/,"").replace(/[：:]$/,"").trim();
- const isLevelHeading=(line:string)=>/^(?:level\\s*\\d*\\s*[:\\-–]\\s*)?(basic|beginner|intermediate|advanced)(?:\\s+level)?$/i.test(canonicalHeading(line));
- const matchesSelected=(line:string)=>{const m=canonicalHeading(line).match(/^(?:level\\s*\\d*\\s*[:\\-–]\\s*)?(basic|beginner|intermediate|advanced)(?:\\s+level)?$/i);return Boolean(m&&normalizeCourseLevel(m[1])===selected);};
+ const lines=source.replace(/\u0000/g,"").split(/\r?\n/);
+ const canonicalHeading=(line:string)=>line.trim().replace(/^#+\s*/,"").replace(/^\d+[.)\-:]\s*/,"").replace(/[：:]$/,"").trim();
+ const isLevelHeading=(line:string)=>/^(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s+level)?$/i.test(canonicalHeading(line));
+ const matchesSelected=(line:string)=>{const m=canonicalHeading(line).match(/^(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s+level)?$/i);return Boolean(m&&normalizeCourseLevel(m[1])===selected);};
  // The document repeats level names in the overview and detailed curriculum.
  // Always prefer the DETAILED MODULES section; otherwise the ICC may send only
  // the overview to the model and lose the prescribed module list.
- const detailedIndex=lines.findIndex(line=>/^\\s*(?:#{1,6}\\s*)?6\\.?\\s*DETAILED\\s+MODULES\\s*$/i.test(line.trim()));
+ const detailedIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED\s+MODULES\s*$/i.test(line.trim()));
  let sectionStart=-1;
  let sectionEnd=lines.length;
  if(detailedIndex>=0){
@@ -59,17 +59,17 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
  // Some official single-level specifications do not have a DETAILED MODULES
  // heading. In that case isolate the selected level from COURSE STRUCTURE.
  if(sectionStart<0){
-  const structureIndex=lines.findIndex(line=>/^\\s*(?:#{1,6}\\s*)?5\\.?\\s*COURSE\\s+STRUCTURE\\s*$/i.test(line.trim()));
+  const structureIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?5\.?\s*COURSE\s+STRUCTURE\s*$/i.test(line.trim()));
   if(structureIndex>=0){
    for(let i=structureIndex+1;i<lines.length;i++){if(isLevelHeading(lines[i])&&matchesSelected(lines[i])){sectionStart=i;break;}}
    if(sectionStart>=0){for(let i=sectionStart+1;i<lines.length;i++){if(isLevelHeading(lines[i])){sectionEnd=i;break;}}}
   }
  }
  if(sectionStart<0)return {text:"",error:"The uploaded specification was readable, but the ICC could not locate the selected "+(selected==="beginner"?"Basic/Beginner":selected)+" curriculum section. Please check that the document contains a clearly labelled level section. Nothing has been saved."};
- let section=lines.slice(sectionStart,sectionEnd).join("\\n").trim();
+ let section=lines.slice(sectionStart,sectionEnd).join("\n").trim();
  // Retain the selected module section only. A detailed section must contain
  // at least one explicit module heading; overview-only fragments are unsafe.
- const moduleHeadings=section.match(/^\\s*(?:Module|MODULE)\\s+\\d+\\s*[:.\\-–]/gm)||[];
+ const moduleHeadings=section.match(/^\s*(?:Module|MODULE)\s+\d+\s*[:.\-–]/gm)||[];
  if(moduleHeadings.length===0)return {text:"",error:"The selected level heading was found, but no detailed module titles followed it. ICC stopped rather than inventing the module structure. Please check the specification's Detailed Modules section."};
  if(section.length<150)return {text:"",error:"The selected level section appears too short to extract safely. Please check the source document. Nothing has been saved."};
  if(section.length>35000)return {text:"",error:"The selected level section is still too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
