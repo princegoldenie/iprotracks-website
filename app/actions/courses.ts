@@ -43,7 +43,7 @@ export async function createCourseAction(formData: FormData) {
   if (title.length < 3 || title.length > 120 || description.length > 2000) {
     redirect("/instructor?error=" + notice("Course title must be 3–120 characters; description must be 2,000 characters or less."));
   }
-  if ((durationValue !== null && (!Number.isFinite(durationValue) || durationValue <= 0 || durationValue > 2000)) || !["hours","days","weeks"].includes(durationUnit) || courseCode.length > 40 || (courseCode && !/^[A-Z0-9][A-Z0-9._-]*$/.test(courseCode)) || !Number.isFinite(price) || price < 0 || price > 100000000) {
+  if ((durationValue !== null && (!Number.isInteger(durationValue) || durationValue <= 0 || durationValue > 2000)) || !["hours","days","weeks"].includes(durationUnit) || courseCode.length > 40 || (courseCode && !/^[A-Z0-9][A-Z0-9._-]*$/.test(courseCode)) || !Number.isFinite(price) || price < 0 || price > 100000000) {
     redirect("/instructor?error=" + notice("Enter a valid course duration and non-negative price."));
   }
 
