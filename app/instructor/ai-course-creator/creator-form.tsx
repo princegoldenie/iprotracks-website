@@ -25,8 +25,40 @@ export default function AiCourseCreatorForm({configured,providerName,privacyNote
  useEffect(()=>{try{const saved=window.localStorage.getItem("iprotracks-icc-course-draft");if(saved){const parsed=JSON.parse(saved) as {draftJson?:string;sourceBrief?:string;phaseIndex?:number;completedPhases?:number;phaseContext?:{topic:string;audience:string;level:string;purpose:string;sourceBrief:string}|null};if(typeof parsed.draftJson==="string")setDraftJson(parsed.draftJson);if(typeof parsed.sourceBrief==="string")setSourceBrief(parsed.sourceBrief);if(Number.isInteger(parsed.phaseIndex)&&Number(parsed.phaseIndex)>=0)setPhaseIndex(Number(parsed.phaseIndex));if(Number.isInteger(parsed.completedPhases)&&Number(parsed.completedPhases)>=0)setCompletedPhases(Number(parsed.completedPhases));if(parsed.phaseContext&&typeof parsed.phaseContext.topic==="string")setPhaseContext(parsed.phaseContext);}}catch{}finally{setDraftRestored(true);}},[]);
  useEffect(()=>{if(!draftRestored)return;try{if(draftJson.trim())window.localStorage.setItem("iprotracks-icc-course-draft",JSON.stringify({draftJson,sourceBrief,phaseIndex,completedPhases,phaseContext,savedAt:new Date().toISOString()}));else window.localStorage.removeItem("iprotracks-icc-course-draft");}catch{/* The draft remains available in editor state if browser storage is unavailable. */}},[draftJson,sourceBrief,phaseIndex,completedPhases,phaseContext,draftRestored]);
  const emptyDraft:CourseDraft={modules:[],assessments:[]};const previewDraft=parseCourseDraft(draftJson)||emptyDraft;
- async function handleGenerate(event:React.FormEvent<HTMLFormElement>){event.preventDefault();setGenerating(true);setError("");setNotice("");const formData=new FormData(event.currentTarget);const result=await generateCourseOutlineAction(formData);setGenerating(false);if(!result.ok){setError(result.error);return;}setDraftJson(JSON.stringify(result.draft,null,2));setPhaseContext({topic:String(formData.get("topic")||""),audience:String(formData.get("audience")||""),level:String(formData.get("level")||""),purpose:String(formData.get("purpose")||""),sourceBrief:String(formData.get("sourceBrief")||"")});setPhaseIndex(0);setCompletedPhases(0);setNotice("Course blueprint created. Continue through the module phases to expand lesson content and generate each module's quiz and practical project assessment. Review before saving.");}
- async function handleContinuePhase(){if(!phaseContext||!draftJson)return;let draft:CourseDraft;try{const parsed:unknown=JSON.parse(draftJson);if(!isCourseDraft(parsed))throw new Error("Invalid draft shape");draft=parsed;}catch{setError("Draft JSON is invalid or incomplete. Correct it before continuing.");return;}if(!Array.isArray(draft.modules)||phaseIndex>=draft.modules.length){setNotice("All module phases are complete. Review the full draft and save it when ready.");return;}const selected=draft.modules[phaseIndex];setPhaseGenerating(true);setError("");setNotice("");const phaseForm=new FormData();phaseForm.set("topic",phaseContext.topic);phaseForm.set("audience",phaseContext.audience);phaseForm.set("level",phaseContext.level);phaseForm.set("purpose",phaseContext.purpose);phaseForm.set("sourceBrief",phaseContext.sourceBrief);phaseForm.set("moduleOrder",String(phaseIndex+1));phaseForm.set("moduleSpec",JSON.stringify({title:selected.title,description:selected.description,lessons:selected.lessons.map((lesson)=>({title:lesson.title,description:lesson.description,order_number:lesson.order_number}))}));const result=await generateModulePhaseAction(phaseForm);setPhaseGenerating(false);if(!result.ok){setError(result.error);return;}selected.lessons=selected.lessons.map((lesson,index)=>({...lesson,...result.module.lessons[index]}));const linkedOrder=phaseIndex+1;draft.assessments=[...draft.assessments.filter((assessment)=>assessment.module_order_number!==linkedOrder),...result.module.assessments.map((assessment)=>({...assessment,module_order_number:linkedOrder}))];setDraftJson(JSON.stringify(draft,null,2));setCompletedPhases(phaseIndex+1);setPhaseIndex(phaseIndex+1);setNotice("Module "+linkedOrder+" of "+draft.modules.length+" completed. Lesson content has been expanded and its module quiz and practical project assessment are included. Continue to the next phase when ready.");}
+ async function handleGenerate(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();setGenerating(true);setError("");setNotice("");
+  const formData=new FormData(event.currentTarget);
+  try{
+   const result=await generateCourseOutlineAction(formData);
+   if(!result.ok){setError(result.error);return;}
+   setDraftJson(JSON.stringify(result.draft,null,2));
+   // Keep the exact selected level extracted from the uploaded specification.
+   // Every later module phase receives this source, not just the short typed brief.
+   setPhaseContext({topic:String(formData.get("topic")||""),audience:String(formData.get("audience")||""),level:String(formData.get("level")||""),purpose:String(formData.get("purpose")||""),sourceBrief:result.sourceMaterial||String(formData.get("sourceBrief")||"")});
+   setPhaseIndex(0);setCompletedPhases(0);
+   setNotice("Course blueprint created from the selected level of your specification. The same selected-level source will guide every module phase.");
+  }catch{setError("The course outline request could not be completed. Your existing drafts remain unchanged. Please retry.");}
+  finally{setGenerating(false);}
+ }
+ async function handleContinuePhase(){
+  if(!phaseContext||!draftJson)return;
+  let draft:CourseDraft;
+  try{const parsed:unknown=JSON.parse(draftJson);if(!isCourseDraft(parsed))throw new Error("Invalid draft shape");draft=parsed;}
+  catch{setError("Draft JSON is invalid or incomplete. Correct it before continuing.");return;}
+  if(!Array.isArray(draft.modules)||phaseIndex>=draft.modules.length){setNotice("All module phases are complete. Review the full draft and save it when ready.");return;}
+  const selected=draft.modules[phaseIndex];setPhaseGenerating(true);setError("");setNotice("");
+  try{
+   const phaseForm=new FormData();phaseForm.set("topic",phaseContext.topic);phaseForm.set("audience",phaseContext.audience);phaseForm.set("level",phaseContext.level);phaseForm.set("purpose",phaseContext.purpose);phaseForm.set("sourceBrief",phaseContext.sourceBrief);phaseForm.set("moduleOrder",String(phaseIndex+1));phaseForm.set("moduleSpec",JSON.stringify({title:selected.title,description:selected.description,lessons:selected.lessons.map((lesson)=>({title:lesson.title,description:lesson.description,order_number:lesson.order_number}))}));
+   const result=await generateModulePhaseAction(phaseForm);
+   if(!result.ok){setError(result.error);return;}
+   selected.lessons=selected.lessons.map((lesson,index)=>({...lesson,...result.module.lessons[index]}));
+   const linkedOrder=phaseIndex+1;
+   draft.assessments=[...draft.assessments.filter((assessment)=>assessment.module_order_number!==linkedOrder),...result.module.assessments.map((assessment)=>({...assessment,module_order_number:linkedOrder}))];
+   setDraftJson(JSON.stringify(draft,null,2));setCompletedPhases(phaseIndex+1);setPhaseIndex(phaseIndex+1);
+   setNotice("Module "+linkedOrder+" of "+draft.modules.length+" completed with the selected-level specification applied to its lessons and assessments.");
+  }catch{setError("This module phase could not be completed. Your existing draft and completed phases are preserved; retry this module.");}
+  finally{setPhaseGenerating(false);}
+ }
  const moduleCount=previewDraft.modules.length;
  return <div className="ai-course-creator-form-wrap">
   {!configured&&<div className="auth-alert ai-config-alert" role="status"><strong>{providerName} AI setup is still required.</strong><p>The selected provider API key is not configured for this deployment. Store it in Vercel environment variables (GEMINI_API_KEY or GROQ_API_KEY), never in this form or client-side code.</p></div>}
