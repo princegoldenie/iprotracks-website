@@ -30,8 +30,8 @@ async function requestModuleBackup(prompt:string):Promise<string|null>{
 
 export async function generateModulePhaseAction(formData:FormData):Promise<PhaseResult>{
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(!profile||!["instructional_designer","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ const {data:profile}=await supabase.from("profiles").select("role,access_active").eq("id",user.id).maybeSingle();
+ if(!profile||profile.access_active===false||!["instructional_designer","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
 
  const brief=String(formData.get("sourceBrief")||"").trim().slice(0,28000);
  const topic=String(formData.get("topic")||"").trim().slice(0,300);
