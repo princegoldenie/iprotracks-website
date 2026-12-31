@@ -45,7 +45,7 @@ export async function generateModulePhaseAction(formData:FormData):Promise<Phase
  if(!topic||!audience||!purpose||!Number.isInteger(moduleOrder)||moduleOrder<1||!moduleSpec||typeof moduleSpec.title!=="string"||!Array.isArray(moduleSpec.lessons)||moduleSpec.lessons.length<2||moduleSpec.lessons.length>6)return {ok:false,error:"Required course or module blueprint details are missing."};
 
  const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();
- const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
+ const provider=requestedProvider==="groq"&&Boolean(process.env.GROQ_API_KEY)?"groq":requestedProvider==="gemini"&&Boolean(process.env.GEMINI_API_KEY)?"gemini":Boolean(process.env.GROQ_API_KEY)?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;
  if(!apiKey)return {ok:false,error:"The AI provider API key is not configured for this deployment."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
