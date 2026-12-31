@@ -30,8 +30,8 @@ async function requestModuleBackup(prompt:string):Promise<string|null>{
 
 export async function generateModulePhaseAction(formData:FormData):Promise<PhaseResult>{
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(!profile||!["instructional_designer","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
+ const {data:profile}=await supabase.from("profiles").select("role,access_active").eq("id",user.id).maybeSingle();
+ if(!profile||profile.access_active===false||!["instructional_designer","academic_admin","admin","super_admin"].includes(profile.role))redirect("/dashboard");
 
  const brief=String(formData.get("sourceBrief")||"").trim().slice(0,28000);
  const topic=String(formData.get("topic")||"").trim().slice(0,300);
@@ -45,7 +45,7 @@ export async function generateModulePhaseAction(formData:FormData):Promise<Phase
  if(!topic||!audience||!purpose||!Number.isInteger(moduleOrder)||moduleOrder<1||!moduleSpec||typeof moduleSpec.title!=="string"||!Array.isArray(moduleSpec.lessons)||moduleSpec.lessons.length<2||moduleSpec.lessons.length>6)return {ok:false,error:"Required course or module blueprint details are missing."};
 
  const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();
- const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
+ const provider=requestedProvider==="groq"&&Boolean(process.env.GROQ_API_KEY)?"groq":requestedProvider==="gemini"&&Boolean(process.env.GEMINI_API_KEY)?"gemini":Boolean(process.env.GROQ_API_KEY)?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;
  if(!apiKey)return {ok:false,error:"The AI provider API key is not configured for this deployment."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
@@ -79,7 +79,7 @@ Generate exactly two assessments for this module: one module-specific quiz with 
     response=await requestGroq(retryPrompt,12000);
     body=await response.json() as {error?:{message?:string;failed_generation?:string};choices?:{finish_reason?:string;message?:{content?:string|null}}[]};
    }
-   if(!response.ok){if(response.status===429||response.status>=500){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq is rate-limited or unavailable, and no configured backup provider completed this module. Add GEMINI_API_KEY or OPENROUTER_API_KEY in Vercel."};}else return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")+(body.error?.failed_generation?" Provider diagnostic: "+body.error.failed_generation.slice(0,500):"")};}
+   if(!response.ok){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")+(body.error?.failed_generation?" Provider diagnostic: "+body.error.failed_generation.slice(0,500):"")+" No configured Gemini or OpenRouter backup completed this module."};}
    if(body.choices?.[0]?.finish_reason==="length"){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq reached its output limit and no configured backup provider completed this module. Your completed phases remain intact."};}
    raw=raw||body.choices?.[0]?.message?.content?.trim()||null;
   }else{
