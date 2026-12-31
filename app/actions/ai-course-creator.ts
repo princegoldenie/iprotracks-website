@@ -74,8 +74,8 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
 
 async function requireCourseCreator(){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(!profile||!creatorRoles.includes(profile.role))redirect("/dashboard");
+ const {data:profile}=await supabase.from("profiles").select("role,access_active").eq("id",user.id).maybeSingle();
+ if(!profile||profile.access_active===false||!creatorRoles.includes(profile.role))redirect("/dashboard");
  return {supabase,user,role:profile.role};
 }
 
