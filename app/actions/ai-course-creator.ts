@@ -51,33 +51,42 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
   return {text:detailedSelection};
  }
  const lines=source.split(/\r?\n/);
+ const detailedIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED MODULES\s*$/i.test(line.trim()));
+ const structureIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?5\.?\s*COURSE STRUCTURE\s*$/i.test(line.trim()));
+ // If this is a multi-level catalogue, never fall back to the short level overview.
+ // The detailed-module parser above must supply the actual module content.
+ if(detailedIndex<0&&structureIndex>=0)return {text:"",error:"The ICC found the course-structure overview but could not safely locate the detailed module pages for the selected level. Please check the PDF text layer or upload a clearer copy. Nothing has been saved."};
+ const searchStart=detailedIndex>=0?detailedIndex+1:0;
  const headings:Array<{index:number;level:"beginner"|"intermediate"|"advanced"}>=[];
- const headingPattern=/^\s*(?:#{1,6}\s*)?(?:\d+[.)\-:]\s*)?(?:(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s*\/\s*(?:basic|beginner))?(?:\s+level)?|level\s*\d+\s*[:\-–]\s*(basic|beginner|intermediate|advanced))\s*[:\-–]?\s*$/i;
- for(let i=0;i<lines.length;i++){
-  const match=lines[i].match(headingPattern);const label=(match?.[1]||match?.[2]||"").toLowerCase();
+ const headingPattern=/^\s*(?:#{1,6}\s*)?(?:\d+[.)\-:]\s*)?(?:(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|foundation|entry\s+level|intermediate|advanced|expert)(?:\s*\/\s*(?:basic|beginner))?(?:\s+level)?|level\s*\d+\s*[:\-–]\s*(basic|beginner|foundation|entry\s+level|intermediate|advanced|expert))\s*[:\-–]?\s*$/i;
+ for(let i=searchStart;i<lines.length;i++){
+  const match=lines[i].replace(/\u00a0/g," ").match(headingPattern);
+  const label=(match?.[1]||match?.[2]||"").toLowerCase();
   if(label)headings.push({index:i,level:normalizeCourseLevel(label) as "beginner"|"intermediate"|"advanced"});
  }
  if(headings.length===0){
-  if(/\b(?:basic|beginner|intermediate|advanced)\s+level\b/i.test(source))return {text:"",error:"The specification appears to contain course levels, but the ICC could not safely identify their section boundaries. Please use clear standalone headings such as 'Basic Level', 'Beginner Level', 'Intermediate Level', or 'Advanced Level'. Nothing has been saved."};
+  if(/\b(?:basic|beginner|foundation|entry\s+level|intermediate|advanced|expert)\s+level\b/i.test(source))return {text:"",error:"The specification appears to contain course levels, but the ICC could not safely identify their detailed module boundaries. Please use clear standalone headings and ensure the detailed module section is readable. Nothing has been saved."};
   return {text:source};
  }
  const selectedIndex=headings.findIndex(item=>item.level===selected);
  if(selectedIndex<0){
   const requested=selected==="beginner"?"Beginner/Basic":selected;
-  return {text:"",error:"The uploaded specification contains level sections, but no "+requested+" section could be identified. Please check the selected level or the document headings. Nothing has been saved."};
+  return {text:"",error:"The uploaded specification contains detailed level sections, but no "+requested+" section could be identified. Please check the selected level or the document headings. Nothing has been saved."};
  }
  const start=headings[selectedIndex].index;
  const next=headings.find(item=>item.index>start);
- const section=lines.slice(start,next?next.index:lines.length).join("\n").trim();
+ const nextMajor=lines.findIndex((line,index)=>index>start&&/^\s*(?:#{1,6}\s*)?7\.?\s*COURSE DELIVERY\s*$/i.test(line.trim()));
+ const endCandidates=[next?.index,nextMajor>=0?nextMajor:undefined].filter((value):value is number=>value!==undefined);
+ const endIndex=endCandidates.length?Math.min(...endCandidates):lines.length;
+ const section=lines.slice(start,endIndex).join("\n").trim();
  if(section.length<100){
-  // PDF text extraction may flatten or split headings in the official IPPN specs.
-  // Retry with the detailed-module/structure-aware parser before rejecting.
   const fallback=selectLevelSource(source,selectedLevel).trim();
   if(fallback.length>=300)return {text:fallback};
-  return {text:"",error:"The selected level section could not be extracted with enough module detail. The document may have flattened headings during PDF text extraction. Please check that the selected level has a detailed module list; nothing has been saved."};
+  return {text:"",error:"The selected level section could not be extracted with enough detailed module content. The document may have flattened headings during PDF text extraction. Please check that the selected level has a readable detailed module list; nothing has been saved."};
  }
  if(section.length>35000)return {text:"",error:"The selected level section is still too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
  return {text:section};
+}
 }
 
 async function requireCourseCreator(){
