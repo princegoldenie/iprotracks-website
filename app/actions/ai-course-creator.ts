@@ -87,7 +87,6 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
  if(section.length>35000)return {text:"",error:"The selected level section is still too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
  return {text:section};
 }
-}
 
 async function requireCourseCreator(){
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
