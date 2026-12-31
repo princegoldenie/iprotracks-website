@@ -61,7 +61,13 @@ function selectSpecificationLevel(source:string,selectedLevel:string):{text:stri
  const start=headings[selectedIndex].index;
  const next=headings.find(item=>item.index>start);
  const section=lines.slice(start,next?next.index:lines.length).join("\n").trim();
- if(section.length<100)return {text:"",error:"The selected level section appears too short to extract safely. Please check the source document. Nothing has been saved."};
+ if(section.length<100){
+  // PDF text extraction may flatten or split headings in the official IPPN specs.
+  // Retry with the detailed-module/structure-aware parser before rejecting.
+  const fallback=selectLevelSource(source,selectedLevel).trim();
+  if(fallback.length>=300)return {text:fallback};
+  return {text:"",error:"The selected level section could not be extracted with enough module detail. The document may have flattened headings during PDF text extraction. Please check that the selected level has a detailed module list; nothing has been saved."};
+ }
  if(section.length>35000)return {text:"",error:"The selected level section is still too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
  return {text:section};
 }
