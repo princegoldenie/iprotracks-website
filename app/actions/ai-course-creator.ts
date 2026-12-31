@@ -197,9 +197,9 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
 }
 
 function selectLevelSource(source:string,level:string):string{
- const normalized=level.trim().toLowerCase();
- const selectedNames=normalized==="beginner"?["basic","beginner","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:[];
- const canonical=(name:string)=>name==="basic"||name==="beginner"||name==="foundation"||name==="entry level"?"beginner":name==="expert"?"advanced":name;
+ const normalized=level.trim().toLowerCase().replace(/\s+/g," ");
+ const selectedNames=normalized==="basic"||normalized==="beginner"||normalized==="foundation"||normalized==="entry level"?["basic","beginner","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"||normalized==="expert"?["advanced","expert"]:[];
+ const canonical=(name:string)=>{const value=name.trim().toLowerCase().replace(/\s+/g," ");return value==="basic"||value==="beginner"||value==="foundation"||value==="entry level"?"beginner":value==="expert"?"advanced":value;};
  const wanted=new Set(selectedNames.map(canonical));
  if(!wanted.size)return "";
  const lines=source.split(/\r?\n/);
