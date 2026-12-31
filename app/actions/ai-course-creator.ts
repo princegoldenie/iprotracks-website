@@ -283,7 +283,7 @@ async function requestJsonFallback(prompt:string,maxTokens:number,skipGemini=fal
 export async function generateCourseOutlineAction(formData:FormData):Promise<GenerateResult>{
  await requireCourseCreator();
  const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();
- const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
+ const provider=requestedProvider==="groq"&&Boolean(process.env.GROQ_API_KEY)?"groq":requestedProvider==="gemini"&&Boolean(process.env.GEMINI_API_KEY)?"gemini":Boolean(process.env.GROQ_API_KEY)?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;
  if(!apiKey)return {ok:false,error:"AI generation is not configured yet. Add the selected provider key (GROQ_API_KEY or GEMINI_API_KEY) as a server-side Vercel environment variable. Never paste it into this form or browser."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
@@ -437,7 +437,7 @@ export async function expandSavedLessonWithAiAction(formData:FormData):Promise<A
  const existing=typeof lesson.content==="string"?lesson.content.trim():"";
  if(existing.length<20)return {ok:false,error:"This lesson has too little existing content to expand. Add a topic brief or use module content generation."};
  if(existing.length>30000)return {ok:false,error:"This lesson is already very long. Shorten the source content before expanding."};
- const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
+ const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();const provider=requestedProvider==="groq"&&Boolean(process.env.GROQ_API_KEY)?"groq":requestedProvider==="gemini"&&Boolean(process.env.GEMINI_API_KEY)?"gemini":Boolean(process.env.GROQ_API_KEY)?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;if(!apiKey)return {ok:false,error:"The selected AI provider is not configured on the server."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
  const objectives=Array.isArray(course.learning_objectives)?course.learning_objectives.filter((x)=>typeof x==="string").join("\n"):"";
@@ -479,7 +479,7 @@ export async function generateAndSaveModuleContentAction(formData:FormData):Prom
  const starterLessons=(existing||[]).filter((lesson)=>lesson.status==="draft"&&typeof lesson.content==="string"&&lesson.content.trim().length<800);
  if((existing||[]).length>0&&starterLessons.length!==(existing||[]).length)return {ok:false,error:"This module contains developed or non-draft lessons. ICC will not overwrite them. Please use the course editor to revise existing lessons."};
  const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();
- const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
+ const provider=requestedProvider==="groq"&&Boolean(process.env.GROQ_API_KEY)?"groq":requestedProvider==="gemini"&&Boolean(process.env.GEMINI_API_KEY)?"gemini":Boolean(process.env.GROQ_API_KEY)?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;
  if(!apiKey)return {ok:false,error:"The selected AI provider is not configured on the server."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
@@ -556,7 +556,7 @@ export async function generateAssessmentQuestionsWithAiAction(formData:FormData)
  if(assessment.module_id){const {data:module}=await supabase.from("course_modules").select("id,title,description").eq("id",assessment.module_id).eq("course_id",courseId).maybeSingle();if(!module)return {ok:false,error:"The attached module could not be found."};moduleTitle=module.title;moduleDescription=module.description||"";}
  const {data:lessons}=assessment.module_id?await supabase.from("lessons").select("title,description,content").eq("course_id",courseId).eq("module_id",assessment.module_id).order("order_number",{ascending:true}):await supabase.from("lessons").select("title,description,content").eq("course_id",courseId).order("order_number",{ascending:true});
  const lessonBrief=(lessons||[]).map((l)=>"Lesson: "+l.title+"\n"+(l.description||"")+"\n"+(l.content||"").slice(0,1600)).join("\n\n").slice(0,9000);
- const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();const provider=requestedProvider==="groq"||(!requestedProvider&&Boolean(process.env.GROQ_API_KEY))?"groq":"gemini";
+ const requestedProvider=(process.env.AI_PROVIDER||"").trim().toLowerCase();const provider=requestedProvider==="groq"&&Boolean(process.env.GROQ_API_KEY)?"groq":requestedProvider==="gemini"&&Boolean(process.env.GEMINI_API_KEY)?"gemini":Boolean(process.env.GROQ_API_KEY)?"groq":"gemini";
  const apiKey=provider==="groq"?process.env.GROQ_API_KEY:process.env.GEMINI_API_KEY;if(!apiKey)return {ok:false,error:"The selected AI provider is not configured on the server."};
  const model=(provider==="groq"?(process.env.GROQ_MODEL||"openai/gpt-oss-120b"):(process.env.GEMINI_MODEL||"gemini-3.8-flash")).trim();
  const isQuiz=assessment.assessment_type==="quiz";
