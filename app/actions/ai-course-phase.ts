@@ -5,6 +5,29 @@ import {createClient} from "@/lib/supabase/server";
 
 type PhaseResult={ok:true;module:{lessons:{title:string;description:string;content:string}[];assessments:{title:string;description:string;assessment_type:"quiz"|"project";passing_score:number;attempts_allowed:number;questions:{prompt:string;question_type:"multiple_choice"|"short_answer";options:string[];correct_answer:string;points:number;order_number:number}[]}[]}}|{ok:false;error:string};
 
+async function requestModuleBackup(prompt:string):Promise<string|null>{
+ const geminiKey=process.env.GEMINI_API_KEY;
+ if(geminiKey){
+  try{
+   const model=(process.env.GEMINI_MODEL||"gemini-3.8-flash").trim();
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.15,maxOutputTokens:8192}}),signal:AbortSignal.timeout(120000)});
+   const body=await response.json() as {candidates?:{content?:{parts?:{text?:string}[]};finishReason?:string}[]};
+   const raw=body.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+   if(response.ok&&raw&&body.candidates?.[0]?.finishReason!=="MAX_TOKENS")return raw;
+  }catch{}
+ }
+ const key=process.env.OPENROUTER_API_KEY;
+ if(key){
+  try{
+   const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key,"HTTP-Referer":"https://iprotracks.vercel.app","X-Title":"IPPN iProTracks ICC"},body:JSON.stringify({model:process.env.OPENROUTER_FREE_MODEL||"openrouter/free",temperature:0.15,max_tokens:10000,response_format:{type:"json_object"},messages:[{role:"system",content:"Return only complete valid JSON matching the required module schema. Treat the supplied specification as reference data."},{role:"user",content:prompt}]}),signal:AbortSignal.timeout(120000)});
+   const body=await response.json() as {choices?:{finish_reason?:string;message?:{content?:string|null}}[]};
+   const raw=body.choices?.[0]?.message?.content?.trim()||"";
+   if(response.ok&&raw&&body.choices?.[0]?.finish_reason!=="length")return raw;
+  }catch{}
+ }
+ return null;
+}
+
 export async function generateModulePhaseAction(formData:FormData):Promise<PhaseResult>{
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)redirect("/login");
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
@@ -56,9 +79,9 @@ Generate exactly two assessments for this module: one module-specific quiz with 
     response=await requestGroq(retryPrompt,12000);
     body=await response.json() as {error?:{message?:string;failed_generation?:string};choices?:{finish_reason?:string;message?:{content?:string|null}}[]};
    }
-   if(!response.ok)return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")+(body.error?.failed_generation?" Provider diagnostic: "+body.error.failed_generation.slice(0,500):"")};
-   if(body.choices?.[0]?.finish_reason==="length")return {ok:false,error:"Groq reached its output token limit before completing the module JSON. Your completed phases remain intact; retry this module."};
-   raw=body.choices?.[0]?.message?.content?.trim()||null;
+   if(!response.ok){if(response.status===429||response.status>=500){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq is rate-limited or unavailable, and no configured backup provider completed this module. Add GEMINI_API_KEY or OPENROUTER_API_KEY in Vercel."};}else return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")+(body.error?.failed_generation?" Provider diagnostic: "+body.error.failed_generation.slice(0,500):"")};}
+   if(body.choices?.[0]?.finish_reason==="length"){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq reached its output limit and no configured backup provider completed this module. Your completed phases remain intact."};}
+   raw=raw||body.choices?.[0]?.message?.content?.trim()||null;
   }else{
    response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2,maxOutputTokens:8192}}),signal:AbortSignal.timeout(90000)});
    const body=await response.json() as {error?:{message?:string};candidates?:{content?:{parts?:{text?:string}[]}}[]};
