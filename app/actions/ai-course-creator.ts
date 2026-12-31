@@ -34,9 +34,9 @@ async function extractUploadedSpecification(file:File):Promise<string>{
 // Isolate the selected level before sending source text to the AI provider.
 function normalizeCourseLevel(value:string):"beginner"|"intermediate"|"advanced"|"unknown"{
  const level=value.trim().toLowerCase().replace(/[^a-z]/g,"");
- if(level==="basic"||level==="beginner")return "beginner";
+ if(level==="basic"||level==="beginner"||level==="foundation"||level==="entrylevel")return "beginner";
  if(level==="intermediate")return "intermediate";
- if(level==="advanced")return "advanced";
+ if(level==="advanced"||level==="expert")return "advanced";
  return "unknown";
 }
 function selectSpecificationLevel(source:string,selectedLevel:string):{text:string;error?:string}{
