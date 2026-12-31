@@ -198,38 +198,63 @@ function validateCourseDraft(value:unknown):AiCourseDraft|null{
 
 function selectLevelSource(source:string,level:string):string{
  const normalized=level.trim().toLowerCase();
- const selectedNames=normalized==="beginner"?["basic","beginner","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:["basic","beginner","foundation","entry level","intermediate","advanced","expert"];
+ const selectedNames=normalized==="beginner"?["basic","beginner","foundation","entry level"]:normalized==="intermediate"?["intermediate"]:normalized==="advanced"?["advanced","expert"]:[];
  const canonical=(name:string)=>name==="basic"||name==="beginner"||name==="foundation"||name==="entry level"?"beginner":name==="expert"?"advanced":name;
  const wanted=new Set(selectedNames.map(canonical));
+ if(!wanted.size)return "";
  const lines=source.split(/\r?\n/);
- const levelHeader=/^\s*(?:#{1,6}\s*)?(basic|beginner|foundation|entry level|intermediate|advanced|expert)(?:\s+level)?\s*$/i;
+ const levelHeader=/^\s*(?:#{1,6}\s*)?(basic|beginner|foundation|entry\s+level|intermediate|advanced|expert)(?:\s+level)?\s*$/i;
  const detailedIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED MODULES\s*$/i.test(line.trim()));
- const startSearch=detailedIndex>=0?detailedIndex:0;
- const sectionHeaders:{index:number;level:string}[]=[];
- for(let i=startSearch;i<lines.length;i++){
-  const match=lines[i].trim().match(levelHeader);
-  if(match)sectionHeaders.push({index:i,level:canonical(match[1].toLowerCase())});
+ // Prefer the detailed level section, never the shorter overview in "Course Structure".
+ if(detailedIndex>=0){
+  const sectionHeaders:{index:number;level:string}[]=[];
+  for(let i=detailedIndex+1;i<lines.length;i++){
+   const match=lines[i].replace(/\u00a0/g," ").trim().match(levelHeader);
+   if(match)sectionHeaders.push({index:i,level:canonical(match[1].toLowerCase())});
+  }
+  const selectedHeader=sectionHeaders.find(h=>wanted.has(h.level));
+  if(selectedHeader){
+   const nextLevel=sectionHeaders.find(h=>h.index>selectedHeader.index);
+   const nextMajor=lines.findIndex((line,index)=>index>selectedHeader.index&&/^\s*(?:#{1,6}\s*)?7\.?\s*COURSE DELIVERY\s*$/i.test(line.trim()));
+   const endCandidates=[nextLevel?.index,nextMajor>=0?nextMajor:undefined].filter((value):value is number=>value!==undefined);
+   const end=endCandidates.length?Math.min(...endCandidates):lines.length;
+   const selected=lines.slice(selectedHeader.index,end).join("\n").trim();
+   if(selected.length>=300)return selected.slice(0,24000);
+  }
  }
- const selectedHeader=sectionHeaders.find(h=>wanted.has(h.level));
- if(selectedHeader){
-  const nextLevel=sectionHeaders.find(h=>h.index>selectedHeader.index);
-  const nextMajor=lines.findIndex((line,index)=>index>selectedHeader.index&&/^\s*(?:#{1,6}\s*)?7\.?\s*COURSE DELIVERY\s*$/i.test(line.trim()));
-  const endCandidates=[nextLevel?.index,nextMajor>=0?nextMajor:undefined].filter((value):value is number=>value!==undefined);
-  const end=endCandidates.length?Math.min(...endCandidates):lines.length;
-  const selected=lines.slice(selectedHeader.index,end).join("\n").trim();
-  if(selected.length>=300)return selected.slice(0,24000);
- }
- // If the specification's detailed level layout cannot be reliably isolated,
- // return only the course-structure overview instead of sending all levels.
+ // If PDF extraction flattened the detailed level heading, use the module numbers
+ // assigned to the selected level in Course Structure to collect only those full
+ // module descriptions from Detailed Modules. Never substitute the overview alone.
  const structureIndex=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?5\.?\s*COURSE STRUCTURE\s*$/i.test(line.trim()));
- if(structureIndex>=0){
-  const nextMajor=lines.findIndex((line,index)=>index>structureIndex&&/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED MODULES\s*$/i.test(line.trim()));
-  const structure=lines.slice(structureIndex,nextMajor>=0?nextMajor:lines.length);
-  const headings=structure.map((line,index)=>({index,match:line.trim().match(levelHeader)})).filter(x=>x.match);
-  const first=headings.find(x=>wanted.has(canonical(x.match![1].toLowerCase())));
-  if(first){const next=headings.find(x=>x.index>first.index&&!wanted.has(canonical(x.match![1].toLowerCase())));const overview=structure.slice(first.index,next?next.index:structure.length).join("\n").trim();if(overview.length>=200)return overview.slice(0,12000);}
+ if(structureIndex<0)return "";
+ const structureEnd=detailedIndex>structureIndex?detailedIndex:lines.findIndex((line,index)=>index>structureIndex&&/^\s*(?:#{1,6}\s*)?6\.?\s*DETAILED MODULES\s*$/i.test(line.trim()));
+ const structure=lines.slice(structureIndex+1,structureEnd>structureIndex?structureEnd:lines.length);
+ const structureHeaders:{index:number;level:string}[]=[];
+ for(let i=0;i<structure.length;i++){
+  const match=structure[i].replace(/\u00a0/g," ").trim().match(levelHeader);
+  if(match)structureHeaders.push({index:i,level:canonical(match[1].toLowerCase())});
  }
- return "";
+ const selectedStructureHeader=structureHeaders.find(h=>wanted.has(h.level));
+ if(!selectedStructureHeader)return "";
+ const nextStructureLevel=structureHeaders.find(h=>h.index>selectedStructureHeader.index);
+ const selectedStructure=structure.slice(selectedStructureHeader.index,nextStructureLevel?nextStructureLevel.index:structure.length).join("\n");
+ const expectedModuleNumbers=[...selectedStructure.matchAll(/\bModule\s+(\d+)\s*:/gi)].map(match=>Number(match[1])).filter(Number.isInteger);
+ if(!expectedModuleNumbers.length)return "";
+ const detailedStart=detailedIndex>=0?detailedIndex+1:structureEnd>structureIndex?structureEnd:0;
+ const deliveryIndex=lines.findIndex((line,index)=>index>detailedStart&&/^\s*(?:#{1,6}\s*)?7\.?\s*COURSE DELIVERY\s*$/i.test(line.trim()));
+ const detailedEnd=deliveryIndex>=0?deliveryIndex:lines.length;
+ const moduleBlocks:{number:number;text:string}[]=[];
+ for(let i=detailedStart;i<detailedEnd;i++){
+  const match=lines[i].trim().match(/^Module\s+(\d+)\s*:/i);
+  if(!match)continue;
+  const next=lines.findIndex((line,index)=>index>i&&/^\s*Module\s+\d+\s*:/i.test(line.trim()));
+  const blockEnd=next>=0&&next<detailedEnd?next:detailedEnd;
+  moduleBlocks.push({number:Number(match[1]),text:lines.slice(i,blockEnd).join("\n").trim()});
+ }
+ const selectedBlocks=expectedModuleNumbers.map(number=>moduleBlocks.find(block=>block.number===number));
+ if(selectedBlocks.some(block=>!block||block.text.length<100))return "";
+ const selectedText=selectedBlocks.map(block=>block!.text).join("\n\n");
+ return selectedText.length>=300?selectedText.slice(0,24000):"";
 }
 
 async function requestJsonFallback(prompt:string,maxTokens:number):Promise<{raw:string;provider:string}|{error:string}>{
