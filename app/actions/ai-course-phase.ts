@@ -79,7 +79,7 @@ Generate exactly two assessments for this module: one module-specific quiz with 
     response=await requestGroq(retryPrompt,12000);
     body=await response.json() as {error?:{message?:string;failed_generation?:string};choices?:{finish_reason?:string;message?:{content?:string|null}}[]};
    }
-   if(!response.ok){if(response.status===429||response.status>=500){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq is rate-limited or unavailable, and no configured backup provider completed this module. Add GEMINI_API_KEY or OPENROUTER_API_KEY in Vercel."};}else return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")+(body.error?.failed_generation?" Provider diagnostic: "+body.error.failed_generation.slice(0,500):"")};}
+   if(!response.ok){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq returned "+response.status+". "+(body.error?.message||"Generation was not completed.")+(body.error?.failed_generation?" Provider diagnostic: "+body.error.failed_generation.slice(0,500):"")+" No configured Gemini or OpenRouter backup completed this module."};}
    if(body.choices?.[0]?.finish_reason==="length"){raw=await requestModuleBackup(prompt);if(!raw)return {ok:false,error:"Groq reached its output limit and no configured backup provider completed this module. Your completed phases remain intact."};}
    raw=raw||body.choices?.[0]?.message?.content?.trim()||null;
   }else{
