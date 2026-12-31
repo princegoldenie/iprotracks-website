@@ -257,9 +257,9 @@ function selectLevelSource(source:string,level:string):string{
  return selectedText.length>=300?selectedText.slice(0,24000):"";
 }
 
-async function requestJsonFallback(prompt:string,maxTokens:number):Promise<{raw:string;provider:string}|{error:string}>{
+async function requestJsonFallback(prompt:string,maxTokens:number,skipGemini=false):Promise<{raw:string;provider:string}|{error:string}>{
  const geminiKey=process.env.GEMINI_API_KEY;
- if(geminiKey){
+ if(geminiKey&&!skipGemini){
   try{
    const model=(process.env.GEMINI_MODEL||"gemini-3.8-flash").trim();
    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2,maxOutputTokens:maxTokens}}),signal:AbortSignal.timeout(120000)});
@@ -372,8 +372,17 @@ STRICT LEVEL SCOPE: Generate ONLY the selected course level (${level}). Identify
   if(!draft)return {ok:false,error:"The AI returned a course outline outside the required structure or limits. Please retry; nothing has been saved."};
   return {ok:true,draft:{...draft,course_code:courseCode||undefined,duration_value:durationValue,duration_unit:durationUnit as "hours"|"days"|"weeks",duration_hours:durationHours},sourceMaterial};
  }catch(error){
+  // A transient primary-provider/network failure should not strand the outline
+  // when a configured backup provider is available.
+  const backup=await requestJsonFallback(prompt,24000,provider==="gemini");
+  if("raw" in backup){
+   try{
+    const backupDraft=validateCourseDraft(JSON.parse(backup.raw));
+    if(backupDraft)return {ok:true,draft:{...backupDraft,course_code:courseCode||undefined,duration_value:durationValue,duration_unit:durationUnit as "hours"|"days"|"weeks",duration_hours:durationHours},sourceMaterial};
+   }catch{}
+  }
   const detail=error instanceof Error?error.message:"Unknown provider error";
-  return {ok:false,error:detail.includes("Timeout")?"The AI request timed out. Try a smaller course scope or shorter source brief.":"AI generation could not reach the provider. Please retry later."};
+  return {ok:false,error:detail.includes("Timeout")?"The AI request timed out and the configured backup provider could not complete the request. Try a smaller course scope or shorter source brief.":"AI generation could not reach the primary or backup provider. Please check the server-side API configuration and retry."};
  }
 }
 
