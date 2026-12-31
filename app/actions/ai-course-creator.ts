@@ -42,6 +42,14 @@ function normalizeCourseLevel(value:string):"beginner"|"intermediate"|"advanced"
 function selectSpecificationLevel(source:string,selectedLevel:string):{text:string;error?:string}{
  const selected=normalizeCourseLevel(selectedLevel);
  if(selected==="unknown")return {text:source};
+ // Official IPPN PDFs place a short course-structure overview before the
+ // detailed module pages. Prefer the detailed-module extractor first so the
+ // AI receives the selected level's actual topics, activities and assessments.
+ const detailedSelection=selectLevelSource(source,selectedLevel).trim();
+ if(detailedSelection.length>=300){
+  if(detailedSelection.length>35000)return {text:"",error:"The selected level's detailed module content is too large for reliable outline generation (over 35,000 characters). Please split or shorten that level's specification and retry. Nothing has been saved."};
+  return {text:detailedSelection};
+ }
  const lines=source.split(/\r?\n/);
  const headings:Array<{index:number;level:"beginner"|"intermediate"|"advanced"}>=[];
  const headingPattern=/^\s*(?:#{1,6}\s*)?(?:\d+[.)\-:]\s*)?(?:(?:level\s*\d*\s*[:\-–]\s*)?(basic|beginner|intermediate|advanced)(?:\s*\/\s*(?:basic|beginner))?(?:\s+level)?|level\s*\d+\s*[:\-–]\s*(basic|beginner|intermediate|advanced))\s*[:\-–]?\s*$/i;
