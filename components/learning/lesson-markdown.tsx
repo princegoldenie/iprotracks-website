@@ -47,7 +47,7 @@ export default function LessonMarkdown({ content }: Props) {
       blocks.push(<pre className="lesson-markdown-code" key={key}><code>{code.join("\n")}</code></pre>);
       continue;
     }
-    const callout = line.match(/^:::(concept|explanation|example|case-study|practice|reflection|caution|important|takeaway|summary|knowledge-check|answer-key)\\s*(.*)$/i);
+    const callout = line.match(/^:::(concept|explanation|example|case-study|practice|reflection|caution|important|takeaway|summary|knowledge-check|answer-key)\s*(.*)$/i);
     if (callout) {
       const kind = callout[1].toLowerCase();
       const title = callout[2].trim() || ({concept:"KEY CONCEPT", explanation:"DEEP EXPLANATION", example:"WORKED EXAMPLE", "case-study":"CASE STUDY", practice:"PRACTICAL APPLICATION", reflection:"REFLECTION", caution:"CAUTION", important:"IMPORTANT NOTE", takeaway:"KEY TAKEAWAYS", summary:"SUMMARY", "knowledge-check":"KNOWLEDGE CHECK", "answer-key":"ANSWER KEY"} as Record<string,string>)[kind];
